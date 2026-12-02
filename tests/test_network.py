@@ -15,14 +15,15 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(net["topics"][0]["label"], "Science Teachers")
 
     def test_topics_listed_once_are_left_off_unless_offered_or_needed(self):
-        net = network.build_network([card(0, ["Papyrology"], offers=["qualitative coding"]), card(1, ["Geology"]), card(2, ["Geology"])])
+        net = network.build_network([card(0, ["Geophysics"], offers=["qualitative coding"]), card(1, ["Geology"]), card(2, ["Geology"])])
         labels = [t["label"] for t in net["topics"]]
         self.assertIn("Geology", labels)
         self.assertIn("qualitative coding", labels)
-        self.assertNotIn("Papyrology", labels)
+        self.assertNotIn("Geophysics", labels)
 
     def test_similar_words_link_topics(self):
-        net = network.build_network([card(0, ["New media"]), card(1, ["New media"]), card(2, ["New media literacy"]), card(3, ["New media literacy"])])
+        net = network.build_network([card(0, ["Environmental education"]), card(1, ["Environmental education"]),
+                                     card(2, ["Environmental education policy"]), card(3, ["Environmental education policy"])])
         self.assertEqual(len(net["topics"]), 2)
         self.assertEqual(net["links"], [[0, 1, 0.67, "words"]])
 
@@ -44,6 +45,27 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(network.words("Artificial intelligence (AI)"), frozenset({"artificial", "intelligence"}))
         self.assertEqual(network.words("AI"), network.words("Artificial intelligence"))
         self.assertEqual(network.words("Math Education"), network.words("Mathematics education"))
+
+    def test_one_letter_typos_are_grouped(self):
+        net = network.build_network([card(0, ["artificial intelligence (AI)"]), card(1, ["Artificial intelligence"]),
+                                     card(2, ["Artifical Intelligence (AI)"])])
+        self.assertEqual(len(net["topics"]), 1)
+        self.assertEqual(len(net["topics"][0]["ids"]), 3)
+
+    def test_short_words_one_letter_apart_stay_apart(self):
+        self.assertFalse(network.edits1("ecology", "biology"))
+        net = network.build_network([card(0, ["Biology"]), card(1, ["Biology"]), card(2, ["Ecology"]), card(3, ["Ecology"])])
+        self.assertEqual(len(net["topics"]), 2)
+
+    def test_topics_outside_stem_education_are_left_off(self):
+        cards = [card(i, ["Jewish studies", "Literary theory", "Digital humanities", "Science education"]) for i in range(2)]
+        net = network.build_network(cards)
+        self.assertEqual([t["label"] for t in net["topics"]], ["Science education"])
+
+    def test_config_can_add_words_and_leave_out_topics(self):
+        cards = [card(i, ["Architecture", "Science education", "Assessment"]) for i in range(2)]
+        net = network.build_network(cards, extra_words=["architecture"], leave_out=["Assessment"])
+        self.assertEqual(sorted(t["label"] for t in net["topics"]), ["Architecture", "Science education"])
 
 
 if __name__ == "__main__":

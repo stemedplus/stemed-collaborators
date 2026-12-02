@@ -17,6 +17,22 @@ SHARED = 2          # people who must list both topics for them to be linked by 
 MAX_LINKS = 6       # strongest links kept for each topic, so the map stays readable
 MAX_TOPICS = 400    # most-listed topics kept on the map
 
+# The map is about STEM education. Knowledge Commons members from other fields list topics such as "Literary
+# theory" or "Jewish studies"; those stay on their cards but are left off the map. A topic is on the map when one
+# of its words is in this list (or in "map_topic_words" in config/site.json), or when someone offers or needs it.
+STEMED_WORDS = set("""
+education educational educator teaching teacher teach learning learner pedagogy pedagogical curriculum instruction
+instructional classroom school student undergraduate graduate k 12 preschool early childhood literacy numeracy
+assessment evaluation psychometric measurement equity inclusion diversity broadening mentoring mentor training
+stem steam science scientific mathematics statistics statistical data computing computer computational programming
+software coding engineering technology technological ai artificial intelligence machine robotics
+physics chemistry biology biological geology geoscience earth environmental environment climate ecology
+sustainability astronomy space ocean marine atmospheric energy agriculture agricultural health medical medicine
+neuroscience cognitive cognition psychology psychological gis cartography geospatial visualization
+research method methods qualitative quantitative mixed survey sts open oer access repository metaresearch
+scholarly citizen museum informal outreach community engagement
+""".split())
+
 
 SAME = {"math": "mathematics", "maths": "mathematics", "stats": "statistics", "ed": "education", "edu": "education",
         "dei": "equity", "deij": "equity", "pd": "professional development", "ai": "artificial intelligence",
@@ -45,13 +61,47 @@ def similarity(a: frozenset, b: frozenset) -> float:
     return len(a & b) / len(a | b)
 
 
-def build_network(cards: list) -> dict:
+def edits1(a: str, b: str) -> bool:
+    """True when b is a one-letter slip of a: one letter added, dropped, changed, or two letters swapped."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def spelling_fixes(texts: list) -> dict:
+    """Map misspelled words to the spelling most people use: {"artifical": "artificial"}.
+    Only words of seven or more letters, so short words that differ by a letter ("biology", "ecology") stay apart."""
+    count = Counter(w for t in texts for w in words(t))
+    fixes = {}
+    for w in sorted(count, key=lambda x: (-count[x], x)):
+        if len(w) < 7 or w in fixes:
+            continue
+        for v in count:
+            if v != w and v not in fixes and len(v) >= 7 and count[v] <= count[w] and v not in STEMED_WORDS and edits1(w, v):
+                fixes[v] = w
+    return fixes
+
+
+def on_map(key: frozenset, extra_words: set, leave_out: set, label: str) -> bool:
+    if label.lower() in leave_out:
+        return False
+    return bool(key & (STEMED_WORDS | extra_words))
+
+
+def build_network(cards: list, extra_words=(), leave_out=()) -> dict:
     """cards: [{"id": "p0", "interests": [...], "offers": [...], "needs": [...]}, ...]."""
+    extra_words = {stem(w.lower()) for w in extra_words}
+    leave_out = {t.lower() for t in leave_out}
+    fixes = spelling_fixes([t for c in cards for k in ("interests", "offers", "needs") for t in c.get(k) or []])
     groups = {}                        # word set -> topic
     for c in cards:
         for kind, items in (("has", c.get("interests") or []), ("offer", c.get("offers") or []), ("need", c.get("needs") or [])):
             for text in items:
-                key = words(text)
+                key = frozenset(fixes.get(w, w) for w in words(text))
                 if not key:
                     continue
                 g = groups.setdefault(key, {"names": Counter(), "has": set(), "offer": set(), "need": set()})
@@ -61,7 +111,12 @@ def build_network(cards: list) -> dict:
     def size(g):
         return len(g["has"] | g["offer"] | g["need"])
 
-    keep = [k for k, g in groups.items() if size(g) >= 2 or g["offer"] or g["need"]]
+    def label_of(g):
+        # The most common spelling; on a tie, a capitalized one, then the shortest.
+        return sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
+
+    keep = [k for k, g in groups.items()
+            if g["offer"] or g["need"] or (size(g) >= 2 and on_map(k, extra_words, leave_out, label_of(g)))]
     keep.sort(key=lambda k: (-size(groups[k]), sorted(groups[k]["names"])[0].lower()))
     keep = keep[:MAX_TOPICS]
     index = {k: i for i, k in enumerate(keep)}
@@ -69,8 +124,7 @@ def build_network(cards: list) -> dict:
     topics = []
     for k in keep:
         g = groups[k]
-        # The label is the most common spelling; on a tie, a capitalized one, then the shortest.
-        label = sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
+        label = label_of(g)
         topics.append({
             "label": label,
             "ids": sorted(g["has"] | g["offer"] | g["need"], key=_order),
@@ -110,11 +164,13 @@ def build_network(cards: list) -> dict:
     links = [[a, b, round(scores[(a, b)], 2), kinds[(a, b)]] for a, b in sorted(kept)]
 
     # Possible matches: someone's need and someone else's offer with the same or similar words.
-    offers = [(c["id"], o, words(o)) for c in cards for o in c.get("offers") or []]
+    def fixed(text):
+        return frozenset(fixes.get(w, w) for w in words(text))
+    offers = [(c["id"], o, fixed(o)) for c in cards for o in c.get("offers") or []]
     matches = []
     for c in cards:
         for need in c.get("needs") or []:
-            nw = words(need)
+            nw = fixed(need)
             for oid, offer, ow in offers:
                 if oid != c["id"] and nw and similarity(nw, ow) >= SIMILAR:
                     matches.append([c["id"], need, oid, offer])
