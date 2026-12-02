@@ -89,6 +89,13 @@ class NetworkTests(unittest.TestCase):
         net = network.build_network(cards, keep=["Roman history"])
         self.assertEqual(sorted(t["label"] for t in net["topics"]), ["Environmental Humanities", "Roman history"])
 
+    def test_oer_is_open_educational_resources_and_linked_to_open_science(self):
+        self.assertEqual(network.words("OER"), network.words("Open Educational Resources"))
+        net = network.build_network([card(0, ["oer"]), card(1, ["oer"]), card(2, ["Open Science"])])
+        labels = [t["label"] for t in net["topics"]]
+        self.assertEqual(labels, ["Open educational resources (OER)", "Open Science"])
+        self.assertEqual(net["links"], [[0, 1, 0.5, "words"]])
+
 
 if __name__ == "__main__":
     unittest.main()

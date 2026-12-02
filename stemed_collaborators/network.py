@@ -47,7 +47,13 @@ SAME = {"math": "mathematics", "maths": "mathematics", "stats": "statistics", "e
         "dei": "equity", "deij": "equity", "pd": "professional development", "ai": "artificial intelligence",
         "ml": "machine learning", "k12": "k 12", "undergrad": "undergraduate", "grad": "graduate",
         "agricultural": "agriculture", "environmental": "environment", "educational": "education",
-        "biological": "biology", "geological": "geology", "statistical": "statistics", "scientific": "science"}
+        "biological": "biology", "geological": "geology", "statistical": "statistics", "scientific": "science",
+        "oer": "open educational resources", "oep": "open educational practices"}
+# Topics sharing one of these words belong together even when the rest of their words differ:
+# OER, Open Science, Open access, Open data and Open scholarship are all part of open scholarship.
+THEMES = {"open"}
+SPELLED_OUT = {"oer": "Open educational resources (OER)", "oep": "Open educational practices (OEP)",
+               "gis": "GIS (geographic information systems)", "sts": "Science and technology studies (STS)"}
 
 
 def stem(word: str) -> str:
@@ -62,7 +68,8 @@ def words(text: str) -> frozenset:
     """The meaningful words of an interest, lightly stemmed: "Science Teachers" -> {science, teacher}."""
     t = re.sub(r"\(.*?\)", " ", str(text).lower()).replace("&", " and ")
     t = re.sub(r"[^a-z0-9+]+", " ", t)
-    t = " ".join(SAME.get(w, w) for w in t.split())   # "Math education" and "Mathematics education" are one topic
+    for _ in range(2):   # twice, so "OER" -> "open educational resources" -> "open education resources"
+        t = " ".join(SAME.get(w, w) for w in t.split())   # "Math education" and "Mathematics education" are one topic
     return frozenset(stem(w) for w in t.split() if w not in STOP and len(w) > 1 or w in {"k", "12"})
 
 
@@ -136,8 +143,9 @@ def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
         return len(g["has"] | g["offer"] | g["need"])
 
     def label_of(g):
-        # The most common spelling; on a tie, a capitalized one, then the shortest.
-        return sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
+        # The most common spelling; on a tie, a capitalized one, then the shortest. A bare abbreviation is spelled out.
+        label = sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
+        return SPELLED_OUT.get(label.strip().lower(), label)
 
     keep = [k for k, g in groups.items()
             if g["offer"] or g["need"] or on_map(k, extra_words, leave_out, label_of(g), keep)]
@@ -162,6 +170,8 @@ def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
     kinds = {}
     for a, b in combinations(keep, 2):
         s = similarity(a, b)
+        if a & b & THEMES:
+            s = max(s, SIMILAR)
         if s >= SIMILAR:
             scores[(index[a], index[b])] = s
             kinds[(index[a], index[b])] = "words"
