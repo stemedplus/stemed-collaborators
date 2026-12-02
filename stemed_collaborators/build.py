@@ -71,7 +71,8 @@ def page_data(config: dict, data: dict) -> dict:
         "join_url": config.get("join_url", ""),
         "people": people,
         "organizations": organizations,
-        "network": network.build_network(cards, config.get("map_topic_words", []), config.get("map_leave_out", [])),
+        "network": network.build_network(cards, config.get("map_topic_words", []), config.get("map_leave_out", []),
+                                         config.get("map_keep", [])),
         "contact_url": CONTACT,
     }
 

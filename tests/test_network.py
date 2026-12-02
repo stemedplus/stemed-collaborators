@@ -77,11 +77,17 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(network.words("Agricultural education"), network.words("agriculture education"))
 
     def test_science_in_another_field_is_not_stem_education(self):
-        cards = [card(0, ["Political Science", "science fiction studies", "Environmental humanities", "History of science",
+        cards = [card(0, ["Political Science", "science fiction studies", "Medical humanities", "History of science",
                           "Pedagogy of literature", "Philosophy of Education", "Soil Science", "Physics", "Statistics",
                           "Private equity", "Equity in STEM"])]
         labels = sorted(t["label"] for t in network.build_network(cards)["topics"])
         self.assertEqual(labels, ["Equity in STEM", "Pedagogy of literature", "Philosophy of Education", "Physics", "Soil Science", "Statistics"])
+
+    def test_kept_topics_stay_whatever_their_words(self):
+        cards = [card(0, ["Environmental Humanities", "Literary theory", "Roman history"])]
+        self.assertEqual([t["label"] for t in network.build_network(cards)["topics"]], ["Environmental Humanities"])
+        net = network.build_network(cards, keep=["Roman history"])
+        self.assertEqual(sorted(t["label"] for t in net["topics"]), ["Environmental Humanities", "Roman history"])
 
 
 if __name__ == "__main__":

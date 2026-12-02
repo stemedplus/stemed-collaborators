@@ -38,6 +38,8 @@ NOT_STEMED = set("""
 humanities fiction literature literary poetry theology religion religious jewish islamic biblical political
 music art aesthetics philosophy history historical business finance financial corporate private marketing bibliography
 """.split())
+# Topics that stay on the map whatever their words (add more with "map_keep" in config/site.json).
+KEEP = ["Environmental humanities"]
 TEACHING = set("education teaching teacher pedagogy curriculum learning classroom instruction school student".split())
 
 
@@ -95,9 +97,11 @@ def spelling_fixes(texts: list) -> dict:
     return fixes
 
 
-def on_map(key: frozenset, extra_words: set, leave_out: set, label: str) -> bool:
+def on_map(key: frozenset, extra_words: set, leave_out: set, label: str, keep: set = frozenset()) -> bool:
     if label.lower() in leave_out:
         return False
+    if key in keep:
+        return True
     if key & extra_words:
         return True
     if key & _NOT and not key & _TEACH:
@@ -111,9 +115,10 @@ _NOT = {stem(w) for w in NOT_STEMED}
 _TEACH = {stem(w) for w in TEACHING}
 
 
-def build_network(cards: list, extra_words=(), leave_out=()) -> dict:
+def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
     """cards: [{"id": "p0", "interests": [...], "offers": [...], "needs": [...]}, ...]."""
     extra_words = {stem(w.lower()) for w in extra_words}
+    keep = {words(t) for t in list(KEEP) + list(keep)}
     leave_out = {t.lower() for t in leave_out}
     fixes = spelling_fixes([t for c in cards for k in ("interests", "offers", "needs") for t in c.get(k) or []])
     groups = {}                        # word set -> topic
@@ -135,7 +140,7 @@ def build_network(cards: list, extra_words=(), leave_out=()) -> dict:
         return sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
 
     keep = [k for k, g in groups.items()
-            if g["offer"] or g["need"] or on_map(k, extra_words, leave_out, label_of(g))]
+            if g["offer"] or g["need"] or on_map(k, extra_words, leave_out, label_of(g), keep)]
     keep.sort(key=lambda k: (-size(groups[k]), sorted(groups[k]["names"])[0].lower()))
     keep = keep[:MAX_TOPICS]
     index = {k: i for i, k in enumerate(keep)}
