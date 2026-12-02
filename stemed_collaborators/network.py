@@ -1,6 +1,6 @@
 """The topic map: interests grouped into topics, and how topics connect.
 
-Interests written slightly differently ("New media", "new media studies") are grouped when their words match
+Interests written slightly differently ("Math education", "Mathematics Education") are grouped when their words match
 after a light clean-up. Two topics are linked when their words overlap enough, or when at least two people list
 both. Offer: and Need: interests are topics too, so a need can be matched with someone's offer.
 """
@@ -22,21 +22,30 @@ MAX_TOPICS = 400    # most-listed topics kept on the map
 # of its words is in this list (or in "map_topic_words" in config/site.json), or when someone offers or needs it.
 STEMED_WORDS = set("""
 education educational educator teaching teacher teach learning learner pedagogy pedagogical curriculum instruction
-instructional classroom school student undergraduate graduate k 12 preschool early childhood literacy numeracy
+instructional classroom school student undergraduate graduate k 12 preschool childhood literacy numeracy
 assessment evaluation psychometric measurement equity inclusion diversity broadening mentoring mentor training
 stem steam science scientific mathematics statistics statistical data computing computer computational programming
 software coding engineering technology technological ai artificial intelligence machine robotics
 physics chemistry biology biological geology geoscience earth environmental environment climate ecology
-sustainability astronomy space ocean marine atmospheric energy agriculture agricultural health medical medicine
-neuroscience cognitive cognition psychology psychological gis cartography geospatial visualization
+sustainability astronomy ocean marine atmospheric energy agriculture agricultural health medical medicine
+neuroscience cognitive cognition psychology psychological gis cartography geospatial visualization astrophysics
 research method methods qualitative quantitative mixed survey sts open oer access repository metaresearch
-scholarly citizen museum informal outreach community engagement
+scholarly citizen museum informal outreach engagement
 """.split())
+# Words that mark a topic as outside STEM education even when it has a word above ("Political Science",
+# "Science fiction", "Environmental humanities"), unless it is about teaching ("Pedagogy of literature").
+NOT_STEMED = set("""
+humanities fiction literature literary poetry theology religion religious jewish islamic biblical political
+music art aesthetics philosophy history historical business finance financial corporate private marketing bibliography
+""".split())
+TEACHING = set("education teaching teacher pedagogy curriculum learning classroom instruction school student".split())
 
 
 SAME = {"math": "mathematics", "maths": "mathematics", "stats": "statistics", "ed": "education", "edu": "education",
         "dei": "equity", "deij": "equity", "pd": "professional development", "ai": "artificial intelligence",
-        "ml": "machine learning", "k12": "k 12", "undergrad": "undergraduate", "grad": "graduate"}
+        "ml": "machine learning", "k12": "k 12", "undergrad": "undergraduate", "grad": "graduate",
+        "agricultural": "agriculture", "environmental": "environment", "educational": "education",
+        "biological": "biology", "geological": "geology", "statistical": "statistics", "scientific": "science"}
 
 
 def stem(word: str) -> str:
@@ -81,7 +90,7 @@ def spelling_fixes(texts: list) -> dict:
         if len(w) < 7 or w in fixes:
             continue
         for v in count:
-            if v != w and v not in fixes and len(v) >= 7 and count[v] <= count[w] and v not in STEMED_WORDS and edits1(w, v):
+            if v != w and v not in fixes and len(v) >= 7 and count[v] <= count[w] and v not in _STEMED and edits1(w, v):
                 fixes[v] = w
     return fixes
 
@@ -89,7 +98,17 @@ def spelling_fixes(texts: list) -> dict:
 def on_map(key: frozenset, extra_words: set, leave_out: set, label: str) -> bool:
     if label.lower() in leave_out:
         return False
-    return bool(key & (STEMED_WORDS | extra_words))
+    if key & extra_words:
+        return True
+    if key & _NOT and not key & _TEACH:
+        return False
+    return bool(key & _STEMED)
+
+
+# The word lists, written the way topics are compared ("physics" -> "physic", "humanities" -> "humanity").
+_STEMED = {stem(SAME.get(w, w)) for w in STEMED_WORDS}
+_NOT = {stem(w) for w in NOT_STEMED}
+_TEACH = {stem(w) for w in TEACHING}
 
 
 def build_network(cards: list, extra_words=(), leave_out=()) -> dict:
@@ -116,7 +135,7 @@ def build_network(cards: list, extra_words=(), leave_out=()) -> dict:
         return sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
 
     keep = [k for k, g in groups.items()
-            if g["offer"] or g["need"] or (size(g) >= 2 and on_map(k, extra_words, leave_out, label_of(g)))]
+            if g["offer"] or g["need"] or on_map(k, extra_words, leave_out, label_of(g))]
     keep.sort(key=lambda k: (-size(groups[k]), sorted(groups[k]["names"])[0].lower()))
     keep = keep[:MAX_TOPICS]
     index = {k: i for i, k in enumerate(keep)}

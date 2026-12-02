@@ -14,7 +14,7 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(net["topics"][0]["ids"], ["p0", "p1", "p2"])
         self.assertEqual(net["topics"][0]["label"], "Science Teachers")
 
-    def test_topics_listed_once_are_left_off_unless_offered_or_needed(self):
+    def test_topics_outside_stem_education_are_left_off_unless_offered_or_needed(self):
         net = network.build_network([card(0, ["Geophysics"], offers=["qualitative coding"]), card(1, ["Geology"]), card(2, ["Geology"])])
         labels = [t["label"] for t in net["topics"]]
         self.assertIn("Geology", labels)
@@ -66,6 +66,22 @@ class NetworkTests(unittest.TestCase):
         cards = [card(i, ["Architecture", "Science education", "Assessment"]) for i in range(2)]
         net = network.build_network(cards, extra_words=["architecture"], leave_out=["Assessment"])
         self.assertEqual(sorted(t["label"] for t in net["topics"]), ["Architecture", "Science education"])
+
+    def test_a_stem_education_topic_listed_once_is_on_the_map(self):
+        net = network.build_network([card(0, ["Agricultural Education"]), card(1, ["Education"]), card(2, ["Education"])])
+        labels = [t["label"] for t in net["topics"]]
+        self.assertIn("Agricultural Education", labels)
+        self.assertEqual(net["links"][0][3], "words")   # linked to Education by its words
+
+    def test_agriculture_and_agricultural_are_one_word(self):
+        self.assertEqual(network.words("Agricultural education"), network.words("agriculture education"))
+
+    def test_science_in_another_field_is_not_stem_education(self):
+        cards = [card(0, ["Political Science", "science fiction studies", "Environmental humanities", "History of science",
+                          "Pedagogy of literature", "Philosophy of Education", "Soil Science", "Physics", "Statistics",
+                          "Private equity", "Equity in STEM"])]
+        labels = sorted(t["label"] for t in network.build_network(cards)["topics"])
+        self.assertEqual(labels, ["Equity in STEM", "Pedagogy of literature", "Philosophy of Education", "Physics", "Soil Science", "Statistics"])
 
 
 if __name__ == "__main__":

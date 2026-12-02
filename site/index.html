@@ -494,8 +494,8 @@ var DATA = /*__DATA__*/null;
     drawMatches();
     var T = NET.topics;
     if (!T.length) { $('mapsvg').appendChild(el('p', { 'class': 'empty', style: 'margin:16px' }, 'The map appears once people share some interests.')); panelIntro(); return; }
-    // The 90 most-listed topics, plus every topic someone offers or needs.
-    var pick = []; T.forEach(function (t, i) { if (i < 90 || t.offer.length || t.need.length) pick.push(i); });
+    // The 200 most-listed topics, plus every topic someone offers or needs.
+    var pick = []; T.forEach(function (t, i) { if (i < 200 || t.offer.length || t.need.length) pick.push(i); });
     var at = {}; pick.forEach(function (ti, k) { at[ti] = k; });
     nodes = pick.map(function (ti, k) { var t = T[ti]; return { k: k, t: t, n: t.ids.length, r: 5 + 3.2 * Math.sqrt(t.ids.length) }; });
     mapLinks = NET.links.filter(function (l) { return l[0] in at && l[1] in at; })
