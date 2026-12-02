@@ -18,11 +18,11 @@ from email.utils import format_datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import commons, directory
+from . import commons, directory, network
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ("stemedplus-commons-logo.png", "stemedplus-commons-logo-white.png", "stemedplus-theme.css",
-          "manrope.woff", "manrope-OFL.txt")
+          "manrope.woff", "manrope-OFL.txt", "d3-force.min.js", "d3-LICENSE.txt")
 MARK = "/*__DATA__*/null"
 
 
@@ -57,6 +57,10 @@ def load_organizations(path: Path = ROOT / "config" / "organizations.json") -> l
 
 def page_data(config: dict, data: dict) -> dict:
     required, opt_in, _ = directory.listing_rules(config)
+    people = data.get("people") or []
+    organizations = load_organizations()
+    # Card ids for the topic map: "o0", "o1", ... for organizations and "p0", "p1", ... for people, in page order.
+    cards = [dict(o, id="o%d" % i) for i, o in enumerate(organizations)] + [dict(p, id="p%d" % i) for i, p in enumerate(people)]
     return {
         "updated": data.get("updated"),
         "counts": data.get("counts") or {},
@@ -65,8 +69,9 @@ def page_data(config: dict, data: dict) -> dict:
         "edit_profile": commons.EDIT_PROFILE,
         "directory": commons.BASE + "/members/",
         "join_url": config.get("join_url", ""),
-        "people": data.get("people") or [],
-        "organizations": load_organizations(),
+        "people": people,
+        "organizations": organizations,
+        "network": network.build_network(cards),
         "contact_url": CONTACT,
     }
 

@@ -28,6 +28,7 @@ updates itself every day.
    interests, including their skills and methods. They appear on their card at the next daily update.
 7. **Contact.** Each card links to the person's profile, where they list the ways to reach them. (Knowledge
    Commons no longer has direct messages.)
+8. **Topic map.** The Topic map view draws the interests people list as circles (bigger = more people), joined when at least two people list both topics or when their words overlap (`stemed_collaborators/network.py`). Spellings of one topic are grouped ("Math education", "Mathematics Education"). Clicking a topic lists who has it and the topics next to it. Above the map, "Possible matches" pairs each Need: with Offer: interests that use similar words. The map is laid out in the browser with d3-force (`site/d3-force.min.js`, ISC license).
 
 Only public profile fields are used. Nothing is collected from people directly.
 

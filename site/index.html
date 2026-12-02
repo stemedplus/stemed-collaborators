@@ -86,6 +86,47 @@
   .kind.ex { background: var(--rust); }
   .noints { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); background: var(--pale); border-radius: 10px; padding: 10px 12px; }
   .noints a { font-weight: 800; }
+  .popular[hidden], .grid[hidden], .count[hidden] { display: none; }
+  .mapview { margin: 18px 0 40px; }
+  .mapview .intro { margin: 0 0 12px; color: var(--muted); }
+  .maprow { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .maprow { grid-template-columns: 1fr; } }
+  .mapbox { border: 1px solid var(--line); border-radius: 16px; background: var(--pale); overflow: hidden; }
+  .mapbox svg { display: block; width: 100%; height: auto; max-height: 720px; touch-action: manipulation; }
+  .mapbox .key { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); background: #fff; }
+  .mapbox .key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; background: #cfe3cf; border: 2px solid #7fa97f; }
+  .mapbox .key i.o { border: 3px solid var(--green); } .mapbox .key i.n { border: 3px solid var(--rust); }
+  .node { cursor: pointer; }
+  .node circle { fill: #cfe3cf; stroke: #7fa97f; stroke-width: 1.5; }
+  .node.offer circle { stroke: var(--green); stroke-width: 3.5; }
+  .node.need circle { stroke: var(--rust); stroke-width: 3.5; }
+  .node text { font-family: Manrope, system-ui, sans-serif; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #f2f7f2; stroke-width: .3em; pointer-events: none; display: none; }
+  .node.big text, .node.near text, .node.sel text, .node.hit text { display: block; }
+  .node.sel circle { fill: var(--green); }
+  .node.hit circle { fill: #ffe08a; }
+  .node:focus { outline: none; } .node:focus-visible circle { stroke: var(--ink); stroke-width: 4; }
+  .link { stroke: #9cc09c; stroke-opacity: .55; }
+  .link.words { stroke-dasharray: 4 3; }
+  .dim .node:not(.near) { opacity: .25; } .dim .link:not(.near) { opacity: .08; } .dim .node:not(.near) text { display: none; }
+  .link.near { stroke: var(--green); stroke-opacity: .9; }
+  .panel { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 16px 18px; max-height: 760px; overflow: auto; }
+  .panel h3 { margin: 0 0 4px; color: var(--ink); font-size: 20px; }
+  .panel h4 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); }
+  .panel .also { margin: 0; font-size: 13px; color: var(--muted); }
+  .panel ul.plist { list-style: none; margin: 0; padding: 0; display: block; }
+  .panel ul.plist li { display: block; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .panel ul.plist .inst { display: block; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
+  .badge.o { background: #e6f1e6; color: var(--green); } .badge.n { background: #f8ece8; color: var(--rust); }
+  .panel .rel { display: flex; flex-wrap: wrap; gap: 6px; }
+  .panel .rel button, .azlist button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid #9cc09c; background: #fff; color: var(--green); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .panel .rel button:hover, .azlist button:hover { background: var(--tag); }
+  .panel .go { margin-top: 14px; }
+  .matches { border: 1px solid #e3c2b6; background: #fdf6f3; border-radius: 16px; padding: 12px 18px; margin: 0 0 14px; }
+  .matches h3 { margin: 0 0 6px; font-size: 16px; color: var(--rust); }
+  .matches ul { margin: 0; padding-left: 20px; } .matches li { margin: 4px 0; }
+  details.az { margin-top: 14px; } details.az summary { cursor: pointer; font-weight: 700; color: var(--green); }
+  .azlist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .empty { border: 2px dashed #9cc09c; border-radius: 16px; padding: 24px; text-align: center; color: var(--muted); grid-column: 1 / -1; }
   .note { font-size: 13px; color: var(--muted); padding-bottom: 32px; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
@@ -138,6 +179,7 @@
     <button type="button" data-show="orgs" aria-pressed="false">Organizations</button>
     <button type="button" data-show="offer" aria-pressed="false">Offering</button>
     <button type="button" data-show="need" aria-pressed="false">Looking for</button>
+    <button type="button" data-show="map" aria-pressed="false">Topic map</button>
   </div>
   <div class="orgs-add" id="orgs-add" hidden>
     <div>
@@ -157,6 +199,18 @@
     <a class="btn rust" id="offer-tip-link" href="https://stemedplus.profile.hcommons.org/edit-profile/" target="_blank" rel="noopener noreferrer">Edit my profile<span class="vh"> (opens in a new tab)</span></a>
   </div>
   <div class="popular" id="popular" aria-label="Popular interests"></div>
+  <section class="mapview" id="mapview" aria-labelledby="map-h" hidden>
+    <h2 id="map-h" class="vh">Topic map</h2>
+    <p class="intro">Each circle is a topic people list on their profiles; bigger circles have more people. Lines join topics that share people or similar words. Click a topic to see who lists it. Type in the search box to light up topics.</p>
+    <div class="matches" id="matches"></div>
+    <div class="maprow">
+      <div class="mapbox"><div id="mapsvg"></div>
+        <div class="key"><span><i></i>Topic</span><span><i class="o"></i>Someone offers it</span><span><i class="n"></i>Someone needs it</span><span>— shared people &nbsp; - - similar words</span></div>
+      </div>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+    <details class="az" id="az"><summary>All topics on the map, A to Z</summary><div class="azlist" id="azlist"></div></details>
+  </section>
   <p class="count" id="count" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
   <p class="note" id="note"></p>
@@ -170,6 +224,7 @@
   </ul>
 </section>
 <footer class="sp-footer"><div class="sp-fin"><p><strong>This site is part of <a href="https://stemedplus.org/">STEMEd+ Commons</a>, a Commons within <a href="https://hcommons.org/">Knowledge Commons</a>. STEMEd+ Commons brings together teachers, researchers, and learning professionals from every field to share work, find each other, and build what comes next. As an open access platform, STEMEd+ Commons helps ensure STEM+ teaching and STEM+ education research are accessible for all people, in all communities. This material is based upon work supported by the National Science Foundation under grants </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2226271">OAC-2226271</a><strong>, </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2321946">DRL-2321946</a><strong>, </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2531819">OAC-2531819</a> and by Michigan State University through the <a href="https://research.msu.edu/find-funding/msu-funding-opportunities/jenison-support">Jenison Fund</a>.</p></div></footer>
+<script src="d3-force.min.js"></script>
 <script>
 var DATA = /*__DATA__*/null;
 (function () {
@@ -340,6 +395,9 @@ var DATA = /*__DATA__*/null;
 
   function render() {
     var raw = q.value.trim(), phrase = norm(raw), words = phrase ? phrase.split(' ') : [];
+    var onMap = show === 'map';
+    $('mapview').hidden = !onMap; grid.hidden = onMap; count.hidden = onMap; $('popular').hidden = onMap;
+    if (onMap) { $('clear').hidden = !raw; $('orgs-add').hidden = true; $('offer-tip').hidden = true; drawMap(); lightUp(words); return; }
     $('clear').hidden = !raw;
     $('orgs-add').hidden = show !== 'orgs';
     $('offer-tip').hidden = show !== 'offer' && show !== 'need';
@@ -387,6 +445,153 @@ var DATA = /*__DATA__*/null;
       render();
     });
   });
+  // ---------- topic map ----------
+  var NET = D.network || { topics: [], links: [], matches: [] };
+  var SVG = 'http://www.w3.org/2000/svg', nodes = [], mapLinks = [], drawn = false, svgEl;
+  function cardFor(id) { return id.charAt(0) === 'o' ? orgs[+id.slice(1)] : people[+id.slice(1)]; }
+  function who(id) {
+    var p = cardFor(id); if (!p) return null;
+    var href = p.kind === 'org' ? (p.website || p.contact) : p.profile;
+    return { p: p, link: href ? ext(href, p.name) : el('span', null, p.name) };
+  }
+  function svgNode(tag, attrs) { var n = document.createElementNS(SVG, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function setShow(v) {
+    show = v;
+    document.querySelectorAll('.show button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.show === v ? 'true' : 'false'); });
+  }
+  function drawMatches() {
+    var box = $('matches'); box.innerHTML = '';
+    box.appendChild(el('h3', null, 'Possible matches: a need and an offer'));
+    if (!NET.matches.length) {
+      box.appendChild(el('p', { style: 'margin:0' }, 'None yet. When someone\'s "Need:" interest is close to someone else\'s "Offer:", the pair shows here.'));
+      return;
+    }
+    // One line per need, listing everyone whose offer is close to it.
+    var byNeed = {}, order = [];
+    NET.matches.forEach(function (m) { var k = m[0] + '|' + m[1]; if (!byNeed[k]) { byNeed[k] = []; order.push(k); } byNeed[k].push(m); });
+    var ul = el('ul');
+    order.slice(0, 10).forEach(function (k) {
+      var ms = byNeed[k], a = who(ms[0][0]); if (!a) return;
+      var li = el('li'); li.appendChild(a.link); li.appendChild(document.createTextNode(' needs "' + ms[0][1] + '". Offered by '));
+      var shown = ms.slice(0, 6), same = shown.every(function (m) { return m[3] === shown[0][3]; });
+      if (same) li.lastChild.textContent = ' needs "' + ms[0][1] + '". "' + shown[0][3] + '" is offered by ';
+      shown.forEach(function (m, i) {
+        var b = who(m[2]); if (!b) return;
+        if (i) li.appendChild(document.createTextNode(i === shown.length - 1 && ms.length <= 6 ? ' and ' : ', '));
+        li.appendChild(b.link); if (!same) li.appendChild(document.createTextNode(' ("' + m[3] + '")'));
+      });
+      if (ms.length > 6) li.appendChild(document.createTextNode(' and ' + (ms.length - 6) + ' more'));
+      li.appendChild(document.createTextNode('.'));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  function drawMap() {
+    if (drawn) return; drawn = true;
+    drawMatches();
+    var T = NET.topics;
+    if (!T.length) { $('mapsvg').appendChild(el('p', { 'class': 'empty', style: 'margin:16px' }, 'The map appears once people share some interests.')); panelIntro(); return; }
+    // The 90 most-listed topics, plus every topic someone offers or needs.
+    var pick = []; T.forEach(function (t, i) { if (i < 90 || t.offer.length || t.need.length) pick.push(i); });
+    var at = {}; pick.forEach(function (ti, k) { at[ti] = k; });
+    nodes = pick.map(function (ti, k) { var t = T[ti]; return { k: k, t: t, n: t.ids.length, r: 5 + 3.2 * Math.sqrt(t.ids.length) }; });
+    mapLinks = NET.links.filter(function (l) { return l[0] in at && l[1] in at; })
+      .map(function (l) { return { source: at[l[0]], target: at[l[1]], w: l[2], kind: l[3] }; });
+    nodes.forEach(function (d) { d.lonely = !mapLinks.some(function (l) { return l.source === d.k || l.target === d.k; }); });
+    var sim = d3.forceSimulation(nodes)
+      .force('link', d3.forceLink(mapLinks).id(function (d) { return d.k; }).distance(function (l) { return 60 + 110 * (1 - l.w); }).strength(function (l) { return 0.1 + 0.4 * l.w; }))
+      .force('charge', d3.forceManyBody().strength(-180))
+      .force('collide', d3.forceCollide(function (d) { return d.r + 10; }))
+      .force('x', d3.forceX(0).strength(function (d) { return d.lonely ? 0.25 : 0.04; })).force('y', d3.forceY(0).strength(function (d) { return d.lonely ? 0.3 : 0.09; })).stop();
+    for (var i = 0; i < 400; i++) sim.tick();
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    nodes.forEach(function (d) { x0 = Math.min(x0, d.x - d.r - 60); x1 = Math.max(x1, d.x + d.r + 60); y0 = Math.min(y0, d.y - d.r - 14); y1 = Math.max(y1, d.y + d.r + 20); });
+    var fs = Math.max(11, (x1 - x0) / 75);
+    svgEl = svgNode('svg', { viewBox: [x0, y0, x1 - x0, y1 - y0].join(' '), role: 'img', 'aria-label': 'Topic map of ' + nodes.length + ' topics. Use the A to Z list below to choose a topic with the keyboard.' });
+    var gl = svgNode('g', {}), gn = svgNode('g', {});
+    svgEl.appendChild(gl); svgEl.appendChild(gn);
+    mapLinks.forEach(function (l) {
+      l.line = svgNode('line', { 'class': 'link' + (l.kind === 'words' ? ' words' : ''), x1: l.source.x, y1: l.source.y, x2: l.target.x, y2: l.target.y, 'stroke-width': 1 + 2 * l.w });
+      gl.appendChild(l.line);
+    });
+    var labelled = nodes.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 16);
+    nodes.forEach(function (d) {
+      var cls = 'node' + (d.t.offer.length ? ' offer' : '') + (d.t.need.length ? ' need' : '') + (labelled.indexOf(d) >= 0 ? ' big' : '');
+      d.g = svgNode('g', { 'class': cls, transform: 'translate(' + d.x + ',' + d.y + ')' });
+      d.g.appendChild(svgNode('circle', { r: d.r }));
+      var title = svgNode('title', {}); title.textContent = d.t.label + ' (' + d.n + ')'; d.g.appendChild(title);
+      {
+        var tx = svgNode('text', { y: d.r + fs, 'text-anchor': 'middle', 'font-size': fs }); tx.textContent = d.t.label.length > 28 ? d.t.label.slice(0, 26) + '…' : d.t.label; d.g.appendChild(tx);
+      }
+      d.g.addEventListener('click', function () { select(d); });
+      gn.appendChild(d.g);
+    });
+    $('mapsvg').appendChild(svgEl);
+    var az = $('azlist');
+    nodes.slice().sort(function (a, b) { return a.t.label.localeCompare(b.t.label); }).forEach(function (d) {
+      var b = el('button', { type: 'button' }, d.t.label + ' (' + d.n + ')');
+      b.addEventListener('click', function () { select(d); $('mapview').scrollIntoView({ behavior: 'smooth' }); });
+      az.appendChild(b);
+    });
+    $('az').querySelector('summary').textContent = 'All ' + nodes.length + ' topics on the map, A to Z';
+    panelIntro();
+  }
+  function panelIntro() {
+    var pn = $('panel'); pn.innerHTML = '';
+    pn.appendChild(el('h3', null, 'Choose a topic'));
+    pn.appendChild(el('p', null, 'Click a circle, or pick from the A to Z list under the map, to see the people and organizations who list that topic and the topics next to it.'));
+    var top = nodes.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    if (top.length) {
+      pn.appendChild(el('h4', null, 'Most listed'));
+      var rel = el('div', { 'class': 'rel' });
+      top.forEach(function (d) { var b = el('button', { type: 'button' }, d.t.label + ' (' + d.n + ')'); b.addEventListener('click', function () { select(d); }); rel.appendChild(b); });
+      pn.appendChild(rel);
+    }
+  }
+  function select(d) {
+    var near = {}; near[d.k] = true;
+    mapLinks.forEach(function (l) {
+      var on = l.source === d || l.target === d;
+      l.line.classList.toggle('near', on);
+      if (on) { near[l.source.k] = true; near[l.target.k] = true; }
+    });
+    nodes.forEach(function (n) { n.g.classList.toggle('near', !!near[n.k]); n.g.classList.toggle('sel', n === d); });
+    svgEl.classList.add('dim');
+    var pn = $('panel'); pn.innerHTML = '';
+    pn.appendChild(el('h3', null, d.t.label));
+    if (d.t.also.length) pn.appendChild(el('p', { 'class': 'also' }, 'Also written as: ' + d.t.also.join('; ')));
+    pn.appendChild(el('h4', null, d.n === 1 ? '1 person or organization' : d.n + ' people and organizations'));
+    var ul = el('ul', { 'class': 'plist' });
+    d.t.ids.forEach(function (id) {
+      var w = who(id); if (!w) return;
+      var li = el('li'); li.appendChild(w.link);
+      if (d.t.offer.indexOf(id) >= 0) li.appendChild(el('span', { 'class': 'badge o' }, 'offers'));
+      if (d.t.need.indexOf(id) >= 0) li.appendChild(el('span', { 'class': 'badge n' }, 'needs'));
+      if (w.p.institution) li.appendChild(el('span', { 'class': 'inst' }, w.p.institution));
+      ul.appendChild(li);
+    });
+    pn.appendChild(ul);
+    var rel = nodes.filter(function (n) { return near[n.k] && n !== d; }).sort(function (a, b) { return b.n - a.n; });
+    if (rel.length) {
+      pn.appendChild(el('h4', null, 'Related topics'));
+      var box = el('div', { 'class': 'rel' });
+      rel.forEach(function (n) { var b = el('button', { type: 'button' }, n.t.label); b.addEventListener('click', function () { select(n); }); box.appendChild(b); });
+      pn.appendChild(box);
+    }
+    var go = el('button', { type: 'button', 'class': 'btn go', style: 'background:var(--green);color:#fff;border:0;cursor:pointer;font-family:inherit' }, 'Show their cards');
+    go.addEventListener('click', function () { setShow('all'); setQuery(d.t.label); });
+    pn.appendChild(go);
+    var all = el('button', { type: 'button', 'class': 'btn go', style: 'margin-left:8px;background:#fff;color:var(--green);border:1px solid var(--green);cursor:pointer;font-family:inherit' }, 'Clear');
+    all.addEventListener('click', function () { svgEl.classList.remove('dim'); nodes.forEach(function (n) { n.g.classList.remove('sel', 'near'); }); mapLinks.forEach(function (l) { l.line.classList.remove('near'); }); panelIntro(); });
+    pn.appendChild(all);
+  }
+  function lightUp(words) {
+    nodes.forEach(function (n) {
+      var lab = norm(n.t.label + ' ' + n.t.also.join(' '));
+      n.g.classList.toggle('hit', words.length > 0 && words.every(function (w) { return lab.indexOf(w) >= 0; }));
+    });
+  }
+
   if (D.edit_profile) $('offer-tip-link').href = D.edit_profile;
   if (D.contact_url) { $('org-contact').href = D.contact_url; $('orgs-add-link').href = D.contact_url; }
   var m = location.hash.match(/^#q=(.*)$/); if (m) q.value = decodeURIComponent(m[1]);
