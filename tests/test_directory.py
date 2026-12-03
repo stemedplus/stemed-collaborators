@@ -86,12 +86,13 @@ class Cards(unittest.TestCase):
 
     def test_everyone_gets_a_card_with_or_without_interests(self):
         names, cards, counts = self.names(config())
-        self.assertEqual(names, ["ana", "ben.k", "cy", "dee"])
+        # Photo or interests first (ben.k, ana), then empty profiles (dee, cy); newest members first in each.
+        self.assertEqual(names, ["ben.k", "ana", "dee", "cy"])
         self.assertEqual((counts["members"], counts["listed"], counts["no_interests"]), (4, 4, 2))
         by = {c["username"]: c for c in cards}
         self.assertEqual(by["cy"]["interests"], [])
         self.assertEqual(by["dee"]["interests"], [])       # only the opt-in interest, which is hidden
-        ana = cards[0]
+        ana = by["ana"]
         self.assertEqual(ana["interests"], ["Science identity", "qualitative interviews"])   # opt-in tag hidden
         self.assertEqual(ana["name"], "Ana Ruiz")
         self.assertTrue(ana["opted_in"])
@@ -102,7 +103,7 @@ class Cards(unittest.TestCase):
         down = lambda names: ((n, commons.UNAVAILABLE, None) for n in names)
         cards, counts = directory.collect(members("ana", "ben.k"), config(), down,
                                           {"ana": "https://hcommons.org/avatars/ana-old.jpg"})
-        self.assertEqual([c["photo"] for c in cards], ["https://hcommons.org/avatars/ana-old.jpg", ""])
+        self.assertEqual({c["username"]: c["photo"] for c in cards}, {"ana": "https://hcommons.org/avatars/ana-old.jpg", "ben.k": ""})
         self.assertEqual(counts["photo_not_read"], 2)
 
     def test_opt_in_required(self):
@@ -111,7 +112,7 @@ class Cards(unittest.TestCase):
 
     def test_exclude(self):
         names, _, _ = self.names(config(exclude=["ANA"]))
-        self.assertEqual(names, ["ben.k", "cy", "dee"])
+        self.assertEqual(names, ["ben.k", "dee", "cy"])
 
 
 class Refresh(unittest.TestCase):
@@ -149,6 +150,22 @@ class Refresh(unittest.TestCase):
         changed, msg = self.run_refresh()
         self.assertTrue(changed, msg)
         self.assertEqual(len(json.loads(self.tmp.read_text())["people"]), 4)
+
+    def test_first_seen_dates_only_for_people_new_since_the_last_copy(self):
+        import datetime as dt
+        day1, day2 = dt.datetime(2026, 11, 1, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 2, tzinfo=dt.timezone.utc)
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k"), read=read, now=day1)
+        first = {p["username"]: p for p in json.loads(self.tmp.read_text())["people"]}
+        self.assertEqual({u: p["first_seen"] for u, p in first.items()}, {"ana": None, "ben.k": None})  # no saved copy yet
+        self.assertEqual((first["ana"]["joined"], first["ben.k"]["joined"]), (0, 1))
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, now=day2)
+        people = json.loads(self.tmp.read_text())["people"]
+        self.assertEqual({p["username"]: p["first_seen"] for p in people},
+                         {"ana": None, "ben.k": None, "cy": "2026-12-02", "dee": "2026-12-02"})
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read,
+                          now=day2 + dt.timedelta(days=5))
+        kept = {p["username"]: p["first_seen"] for p in json.loads(self.tmp.read_text())["people"]}
+        self.assertEqual(kept["cy"], "2026-12-02")   # the first date is kept, not moved forward
 
     def test_empty_cache_and_commons_down_writes_nothing(self):
         def broken():
@@ -256,7 +273,7 @@ class Feeds(unittest.TestCase):
         cards, counts = directory.collect(members("ana", "ben.k"), config(), read)
         build.build(out, config(), {"updated": "2026-11-25T10:00:00Z", "counts": counts, "people": cards})
         data = json.loads((out / "collaborators.json").read_text())
-        self.assertEqual([p["username"] for p in data["people"]], ["ana", "ben.k"])
+        self.assertEqual([p["username"] for p in data["people"]], ["ben.k", "ana"])
         self.assertEqual(set(data["people"][0]), set(build.PEOPLE_FIELDS))
         self.assertTrue(data["organizations"])
         rss = ET.parse(out / "feeds" / "organizations.xml").getroot()

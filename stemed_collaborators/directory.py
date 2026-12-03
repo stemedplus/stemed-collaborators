@@ -12,6 +12,12 @@ Who gets a card (config/site.json, "listing"):
 
 Only public profile fields are kept: name, username, institution, ORCID iD, photo, and interests.
 
+Order: cards with a photo or interests come first, newest members first. The Profiles API has no join date, but
+its members list runs oldest to newest, so each card keeps its place in that list ("joined", higher is newer).
+Each card also keeps "first_seen", the date a refresh first found the member, for the "New this month" badge. People
+already on the page when dates began to be kept, or on a first run with no saved copy, have no date (null), so
+nobody is wrongly marked new.
+
 data/collaborators.json holds people's profile details, so it is never committed (it is in .gitignore). The
 daily workflow keeps the last good copy in the GitHub Actions cache, not in the repository: it restores the
 newest copy before a refresh and saves the result after. A refresh replaces it only when the whole members list
@@ -109,12 +115,20 @@ def to_card(username: str, data: dict, config: dict) -> Optional[dict]:
     }
 
 
+def filled_in(card: dict) -> bool:
+    """A photo, or anything in interests, offers or needs."""
+    return bool(card.get("photo") or card.get("interests") or card.get("offers") or card.get("needs"))
+
+
 def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter_profiles,
-            old_photos: Optional[dict] = None) -> Tuple[List[dict], dict]:
+            old_photos: Optional[dict] = None, old_seen: Optional[dict] = None,
+            today: Optional[str] = None) -> Tuple[List[dict], dict]:
     """Cards from the members list. Each listed member's own profile is read for their photo only; when it
     doesn't answer, the photo from the last good copy (old_photos, username -> address) is kept."""
     records = list(members)
     old_photos = old_photos or {}
+    # old_seen (username -> date or None) is None when there is no saved copy: then no one gets a date.
+    joined = {str(r["username"]).lower(): i for i, r in enumerate(records)}
     counts = {"members": len(records)}
     listed = []
     for record in records:
@@ -133,13 +147,17 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
         else:
             unanswered += 1
             record["avatar"] = old_photos.get(username.lower(), "")
-        cards.append(to_card(username, record, config))
+        card = to_card(username, record, config)
+        card["joined"] = joined[username.lower()]
+        key = username.lower()
+        card["first_seen"] = (old_seen.get(key) if key in old_seen else today) if old_seen is not None else None
+        cards.append(card)
     counts["no_interests"] = sum(1 for c in cards if not (c["interests"] or c["offers"] or c["needs"]))
     counts["offering"] = sum(1 for c in cards if c["offers"])
     counts["looking"] = sum(1 for c in cards if c["needs"])
     if unanswered:
         counts["photo_not_read"] = unanswered
-    cards.sort(key=lambda c: (c["name"].lower(), c["username"]))
+    cards.sort(key=lambda c: (not filled_in(c), -c["joined"]))
     counts["listed"] = len(cards)
     return cards, counts
 
@@ -161,11 +179,12 @@ def refresh(path: Path = DATA, config: Optional[dict] = None, list_members: Call
     except RuntimeError as exc:
         return False, f"Kept the last good copy: {exc}."
     old_photos = {p["username"].lower(): p.get("photo", "") for p in old["people"]}
-    cards, counts = collect(members, config, read, old_photos)
+    old_seen = {p["username"].lower(): p.get("first_seen") for p in old["people"]} if old["people"] else None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    cards, counts = collect(members, config, read, old_photos, old_seen, now.strftime("%Y-%m-%d"))
     if old["people"] and not force and len(cards) < MIN_KEPT * len(old["people"]):
         return False, (f"Kept the last good copy: this read found {len(cards)} cards, under half of the "
                        f"{len(old['people'])} saved. Check Commons, then run again with --force if this is right.")
-    now = now or dt.datetime.now(dt.timezone.utc)
     new = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "counts": counts, "people": cards}
     if new["people"] == old["people"] and new["counts"] == old.get("counts"):
         return False, f"No change: {counts['listed']} of {counts['members']} members listed."

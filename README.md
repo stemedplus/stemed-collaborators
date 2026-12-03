@@ -13,8 +13,12 @@ updates itself every day.
    member's public name, institution, ORCID iD, and **academic interests**. Nothing is scraped from web pages.
 2. **Photos.** The list has no photos, so it also reads each member's one-member API record
    (`/api/v1/members/<username>/`) for the photo.
-3. **Who gets a card.** Every STEMEd+ member. Cards are sorted with people who have added academic interests
-   first; a card without interests shows "Is this you? Add your interests", linking to **Edit profile**.
+3. **Who gets a card.** Every STEMEd+ member. Cards with a photo or academic interests come first, then empty
+   profiles; within each, the newest members come first. The Profiles API has no join date, but its members list
+   runs oldest to newest, so each card keeps its place in that list (`joined`). Each card also keeps `first_seen`,
+   the date a daily refresh first found the member; people found in the last 30 days get a "New this month"
+   badge. People already listed when dates began to be kept have no date, so no one is wrongly marked new. A
+   card without interests shows "Is this you? Add your interests", linking to **Edit profile**.
 4. **What people offer and need.** Members can add academic interests that start with `Offer:` or `Need:`
    (for example "Offer: qualitative coding", "Need: K-12 partner schools"). The card shows them under
    "I can offer" and "I'm looking for", without the prefix, and the Offering and Looking for buttons show

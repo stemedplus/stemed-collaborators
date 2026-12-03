@@ -120,7 +120,7 @@
   .panel ul.plist li { display: block; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .panel ul.plist .inst { display: block; font-size: 13px; color: var(--muted); }
   .badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
-  .badge.o { background: #e6f1e6; color: var(--green); } .badge.n { background: #f8ece8; color: var(--rust); }
+  .badge.o { background: #e6f1e6; color: var(--green); } .badge.new { background: var(--green); color: #fff; } .badge.n { background: #f8ece8; color: var(--rust); }
   .panel .rel { display: flex; flex-wrap: wrap; gap: 6px; }
   .panel .rel button, .azlist button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid #9cc09c; background: #fff; color: var(--green); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
   .panel .rel button:hover, .azlist button:hover { background: var(--tag); }
@@ -266,6 +266,10 @@ var DATA = /*__DATA__*/null;
     // Interests first, then offers and needs, so search finds all three; p._ints[k] still matches p.interests[k].
     p._ints = p.interests.concat(p.offers, p.needs).map(norm);
     p._any = p.interests.length + p.offers.length + p.needs.length > 0;
+    p._filled = p._any || !!p.photo;
+    p._joined = typeof p.joined === 'number' ? p.joined : -1;
+    // New this month: first found within 30 days of the last update.
+    p._new = !!(p.first_seen && D.updated && (Date.parse(D.updated.slice(0, 10)) - Date.parse(p.first_seen)) / 864e5 <= 30);
   });
 
   // Popular interests: the most common, shown as one-click searches.
@@ -321,7 +325,7 @@ var DATA = /*__DATA__*/null;
     var who = el('div', { 'class': 'who' });
     if (p.photo) { var img = el('img', { src: p.photo, alt: '', loading: 'lazy' }); img.onerror = function () { img.replaceWith(initials(p)); }; who.appendChild(img); }
     else who.appendChild(initials(p));
-    var t = el('div'); t.appendChild(el('h3', null, p.name)); if (p.institution) t.appendChild(el('p', null, p.institution)); who.appendChild(t);
+    var t = el('div'); var h = el('h3', null, p.name); if (p._new) h.appendChild(el('span', { 'class': 'badge new' }, 'New this month')); t.appendChild(h); if (p.institution) t.appendChild(el('p', null, p.institution)); who.appendChild(t);
     c.appendChild(who);
     var tags = el('div', { 'class': 'tags' });
     var order = p.interests.map(function (i, k) { var n = p._ints[k]; var hit = words.length && words.every(function (w) { return n.indexOf(w) > -1; }); return { i: i, hit: hit, k: k }; });
@@ -409,9 +413,9 @@ var DATA = /*__DATA__*/null;
              : show === 'need' ? orgs.concat(people).filter(function (p) { return p.needs.length || (p.kind === 'org' && p.looking_for); })
              : (show === 'people' ? [] : orgs).concat(show === 'orgs' ? [] : people);
     var list = pool.map(function (p) { return { p: p, s: score(p, words, phrase) }; }).filter(function (x) { return x.s > 0; });
-    // Organizations first, then people; with a search, best matches first within each. People who have added
-    // interests come before people who haven't yet.
-    list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || (!!b.p._any - !!a.p._any) || a.p.name.localeCompare(b.p.name); });
+    // Organizations first, then people; with a search, best matches first within each. People with a photo or
+    // interests come before empty profiles, and newer members come first.
+    list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || (!!b.p._filled - !!a.p._filled) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
     grid.innerHTML = '';
     var frag = document.createDocumentFragment();
     list.forEach(function (x) { frag.appendChild(card(x.p, phrase, words)); });
@@ -435,6 +439,9 @@ var DATA = /*__DATA__*/null;
       if ((show === 'offer' || show === 'need') && !words.length && !np) grid.appendChild(exampleCard());
       count.appendChild(el('strong', null, parts.join(' and ')));
       count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : ' open to collaboration'));
+      var nn = list.filter(function (x) { return x.p._new; }).length;
+      if (nn && !words.length) count.appendChild(document.createTextNode(', including ' + nn + ' new this month. Newest members are shown first'));
+      count.appendChild(document.createTextNode('.'));
     }
   }
   var timer;
