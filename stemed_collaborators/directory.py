@@ -12,7 +12,9 @@ Who gets a card (config/site.json, "listing"):
 
 Only public profile fields are kept: name, username, institution, ORCID iD, photo, and interests.
 
-Order: cards with a photo or interests come first, newest members first. The Profiles API has no join date, but
+Order: people who are most "STEMEd+" come first (stemed.py: work in the STEMEd+ Library, a STEMEd+ group, STEM+
+education interests, Offer:/Need: interests; one point each), then other cards with a photo or interests, then
+empty profiles; newest members first within each. The Profiles API has no join date, but
 its members list runs oldest to newest, so each card keeps its place in that list ("joined", higher is newer).
 Each card also keeps "first_seen", the date a refresh first found the member, for the "New this month" badge. People
 already on the page when dates began to be kept, or on a first run with no saved copy, have no date (null), so
@@ -30,7 +32,7 @@ import re
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional, Tuple
 
-from . import commons
+from . import commons, stemed
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "collaborators.json"
@@ -122,9 +124,15 @@ def filled_in(card: dict) -> bool:
 
 def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter_profiles,
             old_photos: Optional[dict] = None, old_seen: Optional[dict] = None,
-            today: Optional[str] = None) -> Tuple[List[dict], dict]:
+            today: Optional[str] = None, sources: Tuple = (None, None),
+            old_stemed: Optional[dict] = None) -> Tuple[List[dict], dict]:
     """Cards from the members list. Each listed member's own profile is read for their photo only; when it
-    doesn't answer, the photo from the last good copy (old_photos, username -> address) is kept."""
+    doesn't answer, the photo from the last good copy (old_photos, username -> address) is kept.
+
+    sources is (Library authors, STEMEd+ group ids) from stemed.fetch_sources; either may be None when it
+    couldn't be read, and then people keep that signal from the last good copy (old_stemed, username -> list)."""
+    library_authors, stemed_ids = sources
+    old_stemed = old_stemed or {}
     records = list(members)
     old_photos = old_photos or {}
     # old_seen (username -> date or None) is None when there is no saved copy: then no one gets a date.
@@ -142,14 +150,17 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     cards, unanswered = [], 0
     for username, status, data in read(list(by_name)):
         record = dict(by_name[username])
+        groups = None
         if status == commons.OK:
             record["avatar"] = data.get("avatar")
+            groups = data.get("groups") if isinstance(data.get("groups"), list) else None
         else:
             unanswered += 1
             record["avatar"] = old_photos.get(username.lower(), "")
         card = to_card(username, record, config)
-        card["joined"] = joined[username.lower()]
         key = username.lower()
+        card["joined"] = joined[key]
+        card["stemed"] = stemed.signals(card, by_name[username], groups, library_authors, stemed_ids, old_stemed.get(key))
         card["first_seen"] = (old_seen.get(key) if key in old_seen else today) if old_seen is not None else None
         cards.append(card)
     counts["no_interests"] = sum(1 for c in cards if not (c["interests"] or c["offers"] or c["needs"]))
@@ -157,7 +168,8 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     counts["looking"] = sum(1 for c in cards if c["needs"])
     if unanswered:
         counts["photo_not_read"] = unanswered
-    cards.sort(key=lambda c: (not filled_in(c), -c["joined"]))
+    counts["stemed"] = sum(1 for c in cards if c["stemed"])
+    cards.sort(key=lambda c: (-len(c["stemed"]), not filled_in(c), -c["joined"]))
     counts["listed"] = len(cards)
     return cards, counts
 
@@ -170,7 +182,7 @@ def load_data(path: Path = DATA) -> dict:
 
 def refresh(path: Path = DATA, config: Optional[dict] = None, list_members: Callable = commons.list_members,
             read: Callable = commons.iter_profiles, now: Optional[dt.datetime] = None,
-            force: bool = False) -> Tuple[bool, str]:
+            force: bool = False, sources: Optional[Callable] = None) -> Tuple[bool, str]:
     """Update the saved copy from the Profiles API. Returns (changed, message)."""
     config = config or load_config()
     old = load_data(path)
@@ -181,7 +193,9 @@ def refresh(path: Path = DATA, config: Optional[dict] = None, list_members: Call
     old_photos = {p["username"].lower(): p.get("photo", "") for p in old["people"]}
     old_seen = {p["username"].lower(): p.get("first_seen") for p in old["people"]} if old["people"] else None
     now = now or dt.datetime.now(dt.timezone.utc)
-    cards, counts = collect(members, config, read, old_photos, old_seen, now.strftime("%Y-%m-%d"))
+    old_stemed = {p["username"].lower(): p.get("stemed") or [] for p in old["people"]}
+    cards, counts = collect(members, config, read, old_photos, old_seen, now.strftime("%Y-%m-%d"),
+                            (sources or stemed.fetch_sources)(), old_stemed)
     if old["people"] and not force and len(cards) < MIN_KEPT * len(old["people"]):
         return False, (f"Kept the last good copy: this read found {len(cards)} cards, under half of the "
                        f"{len(old['people'])} saved. Check Commons, then run again with --force if this is right.")
