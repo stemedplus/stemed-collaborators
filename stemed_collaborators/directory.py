@@ -12,9 +12,10 @@ Who gets a card (config/site.json, "listing"):
 
 Only public profile fields are kept: name, username, institution, ORCID iD, photo, and interests.
 
-Order: people who are most "STEMEd+" come first (stemed.py: work in the STEMEd+ Library, a STEMEd+ group, STEM+
-education interests, Offer:/Need: interests; one point each), then other cards with a photo or interests, then
-empty profiles; newest members first within each. The Profiles API has no join date, but
+Order (see order()): STEMEd+ people first (stemed.py: work in the STEMEd+ Library, a STEMEd+ group, STEM+
+interests, Offer:/Need: interests). Among them, people with an Offer: or Need: come first, then people with
+interests, then the rest. Then everyone else: cards with a photo or interests, then empty profiles. Newest
+members first within each. The Profiles API has no join date, but
 its members list runs oldest to newest, so each card keeps its place in that list ("joined", higher is newer).
 Each card also keeps "first_seen", the date a refresh first found the member, for the "New this month" badge. People
 already on the page when dates began to be kept, or on a first run with no saved copy, have no date (null), so
@@ -122,6 +123,15 @@ def filled_in(card: dict) -> bool:
     return bool(card.get("photo") or card.get("interests") or card.get("offers") or card.get("needs"))
 
 
+def order(c: dict) -> tuple:
+    """Sort key. STEMEd+ people (any signal) first: those with Offer:/Need: at the very top, then those with
+    interests, then the rest, more signals first. Then everyone else: photo or interests, then empty profiles.
+    Newest members first within each."""
+    has_interests = bool(c.get("interests") or c.get("offers") or c.get("needs"))
+    return (not c.get("stemed"), not (c.get("offers") or c.get("needs")), not has_interests,
+            -len(c.get("stemed") or []), not filled_in(c), -c["joined"])
+
+
 def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter_profiles,
             old_photos: Optional[dict] = None, old_seen: Optional[dict] = None,
             today: Optional[str] = None, sources: Tuple = (None, None),
@@ -169,7 +179,7 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     if unanswered:
         counts["photo_not_read"] = unanswered
     counts["stemed"] = sum(1 for c in cards if c["stemed"])
-    cards.sort(key=lambda c: (-len(c["stemed"]), not filled_in(c), -c["joined"]))
+    cards.sort(key=order)
     counts["listed"] = len(cards)
     return cards, counts
 

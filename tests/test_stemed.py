@@ -63,5 +63,25 @@ class Signals(unittest.TestCase):
         self.assertEqual(counts["stemed"], 1)
 
 
+
+class Order(unittest.TestCase):
+    def test_stemed_people_offer_need_then_interests(self):
+        def c(name, joined, stemed_, interests=(), offers=(), photo=""):
+            return {"username": name, "joined": joined, "stemed": list(stemed_), "interests": list(interests),
+                    "offers": list(offers), "needs": [], "photo": photo}
+        cards = [
+            c("plain_new", 9, [], ["psychometrics"]),
+            c("empty", 8, []),
+            c("lib_only_photo", 7, ["library"], photo="https://x/p.jpg"),
+            c("interests_old", 1, ["interests"], ["physics"]),
+            c("interests_two", 2, ["library", "interests"], ["physics"]),
+            c("offer_old", 0, ["interests", "offer_need"], ["physics"], ["coding"]),
+            c("offer_new", 5, ["offer_need"], [], ["mentoring"]),
+        ]
+        cards.sort(key=directory.order)
+        self.assertEqual([x["username"] for x in cards],
+                         ["offer_old", "offer_new", "interests_two", "interests_old", "lib_only_photo", "plain_new", "empty"])
+
+
 if __name__ == "__main__":
     unittest.main()
