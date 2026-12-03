@@ -56,6 +56,8 @@
   .acts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 4px; border-top: 1px solid #e3eae3; padding-top: 12px; }
   .acts a { font-size: 14px; font-weight: 800; text-decoration: none; }
   .acts a:hover { text-decoration: underline; }
+  .acts a.mail { background: var(--green); color: #fff; border-radius: 999px; padding: 3px 12px; }
+  .acts a.mail::before { content: "✉ "; }
   .show { display: inline-flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
   .show button { font: inherit; font-weight: 700; font-size: 14px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #9cc09c; background: #ffffff; color: var(--green); cursor: pointer; }
   .show button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #ffffff; }
@@ -352,7 +354,12 @@ var DATA = /*__DATA__*/null;
       c.appendChild(ni);
     }
     var acts = el('div', { 'class': 'acts' });
-    acts.appendChild(ext(p.profile, 'View profile and contact →'));
+    // The email is kept as [name, domain] and joined here, so the page's data has no plain address in it.
+    if (p.email && p.email.length === 2) {
+      var addr = p.email[0] + '@' + p.email[1];
+      acts.appendChild(el('a', { href: 'mailto:' + addr, 'class': 'mail', title: addr }, 'Email ' + p.name.split(' ')[0]));
+    }
+    acts.appendChild(ext(p.profile, 'View profile →'));
     if (p.orcid) acts.appendChild(ext('https://orcid.org/' + p.orcid, 'ORCID'));
     c.appendChild(acts);
     return c;
@@ -433,7 +440,7 @@ var DATA = /*__DATA__*/null;
     } else if (!list.length) {
       count.textContent = '';
       var e = el('div', { 'class': 'empty' }); e.appendChild(document.createTextNode('No one matches "' + raw + '" yet. Try a broader word, or browse '));
-      var a = el('a', { href: (D.directory || '') + '?interest=' + encodeURIComponent(raw) }, 'all STEMEd+ members with this interest'); e.appendChild(a); e.appendChild(document.createTextNode('.'));
+      var a = ext((D.directory || '') + '?interest=' + encodeURIComponent(raw), 'all STEMEd+ members with this interest'); e.appendChild(a); e.appendChild(document.createTextNode('.'));
       grid.appendChild(e);
     } else {
       count.innerHTML = '';

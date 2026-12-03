@@ -23,6 +23,7 @@ from typing import Callable, Iterator, List, Optional, Tuple
 BASE = "https://stemedplus.profile.hcommons.org"
 MEMBERS = BASE + "/api/v1/members/"
 API = BASE + "/api/v1/members/{username}/"
+ABOUT = BASE + "/htmx/profile-info/{username}/"   # the About part of a profile page (HTML), where people add an email
 PROFILE = BASE + "/members/{username}/"
 EDIT_PROFILE = BASE + "/edit-profile/"
 
@@ -112,6 +113,36 @@ def fetch(username: str, get: Callable = http_get) -> Tuple[str, Optional[dict]]
     return OK, data
 
 
+EMAIL = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}", re.I)
+
+
+def email_from_about(page: str) -> str:
+    """The first email address in a profile's About text, or "".
+
+    Knowledge Commons profiles have no email field, and members can no longer message each other, so the Profile
+    Helper adds "Email: you@example.edu" to About. Only the About part is read (the page part before the title),
+    and "name (at) place.edu" is understood too."""
+    about = page.split("<!-- title of page -->")[0]
+    mailto = re.search(r'href="mailto:([^"?]+)', about, re.I)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", about))
+    text = re.sub(r"\s*(?:\(at\)|\[at\])\s*", "@", text, flags=re.I)
+    found = (mailto.group(1) if mailto else "") or (EMAIL.search(text).group(0) if EMAIL.search(text) else "")
+    found = urllib.parse.unquote(found).strip().rstrip(".")
+    return found if EMAIL.fullmatch(found) else ""
+
+
+def fetch_email(username: str, get: Callable = http_get) -> Tuple[str, str]:
+    """(status, email): ("ok", "" or an address), or ("unavailable", "") when the page didn't answer."""
+    if not username or not USERNAME.match(username):
+        return MISSING, ""
+    status, body = get(ABOUT.format(username=urllib.parse.quote(username, safe="")), accept="text/html")
+    if status == 404:
+        return MISSING, ""
+    if status != 200:
+        return UNAVAILABLE, ""
+    return OK, email_from_about(body)
+
+
 def interests(data: dict) -> List[str]:
     """Academic interests as plain text, in profile order, without duplicates."""
     out = []
@@ -124,8 +155,16 @@ def interests(data: dict) -> List[str]:
 
 
 def iter_profiles(usernames: List[str], get: Callable = http_get, workers: int = 6) -> Iterator[Tuple[str, str, Optional[dict]]]:
-    """(username, status, data) for each username, read a few at a time."""
+    """(username, status, data) for each username, read a few at a time. data also carries "_email" (the address in
+    About, "" for none) or "_email_unread" when the About part didn't answer."""
     from concurrent.futures import ThreadPoolExecutor
+
+    def both(u):
+        status, data = fetch(u, get)
+        if status == OK:
+            est, email = fetch_email(u, get)
+            data = dict(data, _email=email) if est == OK else dict(data, _email_unread=True)
+        return status, data
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for name, (status, data) in zip(usernames, pool.map(lambda u: fetch(u, get), usernames)):
+        for name, (status, data) in zip(usernames, pool.map(both, usernames)):
             yield name, status, data
