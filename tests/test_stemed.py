@@ -27,11 +27,15 @@ class Signals(unittest.TestCase):
         self.assertTrue(stemed.in_library({"first_name": "A.", "last_name": "Ruiz"}, authors))      # initial only
         self.assertTrue(stemed.same_given("chris", "christopher"))
 
-    def test_education_interests(self):
-        for yes in ("Geoscience education", "DBER", "teacher learning", "Active learning", "K-12 outreach", "STEM"):
-            self.assertTrue(stemed.EDUCATION.search(yes), yes)
-        for no in ("Machine learning", "Deep learning", "Psychometrics", "Scholarly communication"):
-            self.assertFalse(stemed.EDUCATION.search(no), no)
+    def test_stem_interests(self):
+        for yes in ("Geoscience education", "DBER", "teacher learning", "Active learning", "K-12 outreach", "STEM",
+                    "Machine learning", "Deep learning", "AI ethics", "Computer science", "Quantum optics",
+                    "Organic chemistry", "Statistics", "Climate change", "Genomics", "Civil engineering", "LLM",
+                    "programming", "Human-Computer Interaction", "GIS", "Calculus", "Data visualization"):
+            self.assertTrue(stemed.stem_interest(yes), yes)
+        for no in ("Scholarly communication", "Medieval literature", "Opera", "Lifelong learning", "Technology and culture",
+                   "Digital humanities"):
+            self.assertFalse(stemed.stem_interest(no), no)
 
     def test_all_four_and_unread_sources_keep_old(self):
         card = {"interests": ["chemistry education"], "offers": ["coding help"], "needs": []}

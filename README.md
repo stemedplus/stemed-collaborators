@@ -15,7 +15,9 @@ updates itself every day.
    (`/api/v1/members/<username>/`) for the photo.
 3. **Who gets a card.** Every STEMEd+ member. The most STEMEd+ people come first: one point each for work in
    the STEMEd+ Library (same family and first name as an author in the Profile Helper's daily `library.json`), a
-   STEMEd+ group (the ids in the Groups board's `groups.json`), a STEM+ education interest, and an Offer:/Need:
+   STEMEd+ group (the ids in the Groups board's `groups.json`), an interest in a STEM+ field or STEM+ education
+   (the shared disciplines list in `config/stemedplus_disciplines.json`, plus AI and data terms such as machine
+   learning), and an Offer:/Need:
    interest (see `stemed_collaborators/stemed.py`). If either list can't be read, people keep the points they had.
    Then come other cards with a photo or academic interests, then empty profiles; within each, the newest
    members come first. The Profiles API has no join date, but its members list
