@@ -3,7 +3,7 @@
 Four signals, each worth one point:
 
     library      they have work in the STEMEd+ Library (same family name and first name as an author)
-    group        they belong to a STEMEd+ group (the group ids on stemedplus.github.io/stemed-groups/groups.json)
+    group        they belong to a STEMEd+ group (the group ids on stemedplus.github.io/stemed-lists/groups.json)
     interests    an academic interest is in a STEM+ field or about STEM+ education: any field on the shared
                  STEMEd+ disciplines list (config/stemedplus_disciplines.json, copied from stemed-groups, like the
                  other boards' copies), AI and data terms such as machine learning, or teaching, curriculum, DBER...
@@ -12,7 +12,7 @@ Four signals, each worth one point:
 The Library list and the group list are read from two other STEMEd+ boards, which refresh them daily:
 
     https://stemedplus.github.io/stemed-start-here/profile-helper/library.json   (scripts/library_index.py there)
-    https://stemedplus.github.io/stemed-groups/groups.json
+    https://stemedplus.github.io/stemed-lists/groups.json
 
 When either can't be read, people keep the signal they had in the last good copy, so an outage doesn't
 reshuffle the page.
@@ -27,7 +27,8 @@ from typing import Callable, List, Optional, Set, Tuple
 from . import commons
 
 LIBRARY = "https://stemedplus.github.io/stemed-start-here/profile-helper/library.json"
-GROUPS = "https://stemedplus.github.io/stemed-groups/groups.json"
+GROUPS = "https://stemedplus.github.io/stemed-lists/groups.json"
+OLD_GROUPS = "https://stemedplus.github.io/stemed-groups/groups.json"   # the Lists board's address before it moved
 SIGNALS = ("library", "group", "interests", "offer_need")
 
 DISCIPLINES = Path(__file__).resolve().parent.parent / "config" / "stemedplus_disciplines.json"
@@ -95,7 +96,7 @@ def fetch_sources(get: Callable = commons.http_get) -> Tuple[Optional[list], Opt
     lib = read_json(LIBRARY, get)
     works = lib.get("works") if lib else None
     authors = [w.get("a") or [] for w in works] if isinstance(works, list) and works else None
-    grp = read_json(GROUPS, get)
+    grp = read_json(GROUPS, get) or read_json(OLD_GROUPS, get)
     groups = grp.get("groups") if grp else None
     ids = {g["id"] for g in groups if isinstance(g, dict) and isinstance(g.get("id"), int)} if groups else None
     return authors, ids
