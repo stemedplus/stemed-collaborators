@@ -1,4 +1,4 @@
-# Runbook: Find Collaborators
+# Runbook: STEMEd+ People to Meet
 
 This board uses the shared STEMEd+ pipeline. For how every board works and the common fixes, see the [stemedplus-theme runbook](https://github.com/stemedplus/stemedplus-theme/blob/main/RUNBOOK.md).
 

@@ -1,4 +1,4 @@
-"""Turn STEMEd+ Commons profiles into the cards on the Find Collaborators page.
+"""Turn STEMEd+ Commons profiles into the cards on the STEMEd+ People to Meet page.
 
     python -m stemed_collaborators --refresh      read Commons and update data/collaborators.json (not in Git)
 
