@@ -1,4 +1,4 @@
-"""Find Collaborators: build the page from STEMEd+ Commons profiles.
+"""STEMEd+ People to Meet: build the page from STEMEd+ Commons profiles.
 
     python -m stemed_collaborators --refresh [--force]   read Commons, update data/collaborators.json
     python -m stemed_collaborators --out output           write the page from the saved copy
@@ -85,7 +85,7 @@ def data_file(config: dict, payload: dict) -> dict:
     """collaborators.json: the same public card data the page shows, for other sites and tools."""
     site = config.get("site_url", "")
     return {
-        "about": "STEMEd+ Find Collaborators: public card data from STEMEd+ Commons profiles, updated daily. "
+        "about": "STEMEd+ People to Meet: public card data from STEMEd+ Commons profiles, updated daily. "
                  "People are listed from their public profiles; organizations ask to be added.",
         "page": site,
         "updated": payload["updated"],
@@ -116,7 +116,7 @@ def organizations_rss(config: dict, organizations: list) -> str:
                      f"<guid isPermaLink=\"false\">{escape(site + '#org-' + re.sub(r'[^a-z0-9]+', '-', o['name'].lower()).strip('-'))}</guid>"
                      f"{date}<description>{escape(' '.join(parts))}</description></item>")
     return ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-            "<title>STEMEd+ Find Collaborators: organizations</title>"
+            "<title>STEMEd+ People to Meet: organizations</title>"
             f"<link>{escape(site)}</link>"
             f'<atom:link href="{escape(site)}feeds/organizations.xml" rel="self" type="application/rss+xml"/>'
             "<description>Organizations open to collaboration on STEMEd+ Commons, newest first.</description>"

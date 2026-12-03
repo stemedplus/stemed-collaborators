@@ -1,4 +1,4 @@
-# Find Collaborators (STEMEd+ Commons)
+# STEMEd+ People to Meet (STEMEd+ Commons)
 
 Find people to work with across STEM+ teaching and STEM+ education research, by the interests and skills on their
 **STEMEd+ Commons profiles**. Part of [STEMEd+ Commons](https://stemedplus.org/).
