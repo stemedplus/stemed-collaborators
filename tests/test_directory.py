@@ -120,7 +120,7 @@ class Refresh(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp()) / "data.json"
 
     def run_refresh(self, **kw):
-        return directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, **kw)
+        return directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, sources=lambda: (None, None), **kw)
 
     def test_writes_then_no_change(self):
         changed, msg = self.run_refresh()
@@ -134,13 +134,13 @@ class Refresh(unittest.TestCase):
         self.run_refresh()
         def broken():
             raise RuntimeError("members list answered 503")
-        changed, msg = directory.refresh(self.tmp, config(), list_members=broken, read=read)
+        changed, msg = directory.refresh(self.tmp, config(), list_members=broken, read=read, sources=lambda: (None, None))
         self.assertFalse(changed)
         self.assertIn("Kept the last good copy", msg)
 
     def test_keeps_last_copy_when_cards_drop_by_half(self):
         self.run_refresh()
-        changed, msg = directory.refresh(self.tmp, config(), list_members=lambda: members("cy"), read=read)
+        changed, msg = directory.refresh(self.tmp, config(), list_members=lambda: members("cy"), read=read, sources=lambda: (None, None))
         self.assertFalse(changed)
         self.assertEqual(len(json.loads(self.tmp.read_text())["people"]), 4)
 
@@ -154,15 +154,15 @@ class Refresh(unittest.TestCase):
     def test_first_seen_dates_only_for_people_new_since_the_last_copy(self):
         import datetime as dt
         day1, day2 = dt.datetime(2026, 11, 1, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 2, tzinfo=dt.timezone.utc)
-        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k"), read=read, now=day1)
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k"), read=read, sources=lambda: (None, None), now=day1)
         first = {p["username"]: p for p in json.loads(self.tmp.read_text())["people"]}
         self.assertEqual({u: p["first_seen"] for u, p in first.items()}, {"ana": None, "ben.k": None})  # no saved copy yet
         self.assertEqual((first["ana"]["joined"], first["ben.k"]["joined"]), (0, 1))
-        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, now=day2)
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, sources=lambda: (None, None), now=day2)
         people = json.loads(self.tmp.read_text())["people"]
         self.assertEqual({p["username"]: p["first_seen"] for p in people},
                          {"ana": None, "ben.k": None, "cy": "2026-12-02", "dee": "2026-12-02"})
-        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read,
+        directory.refresh(self.tmp, config(), list_members=lambda: members("ana", "ben.k", "cy", "dee"), read=read, sources=lambda: (None, None),
                           now=day2 + dt.timedelta(days=5))
         kept = {p["username"]: p["first_seen"] for p in json.loads(self.tmp.read_text())["people"]}
         self.assertEqual(kept["cy"], "2026-12-02")   # the first date is kept, not moved forward
@@ -170,7 +170,7 @@ class Refresh(unittest.TestCase):
     def test_empty_cache_and_commons_down_writes_nothing(self):
         def broken():
             raise RuntimeError("members list answered 503")
-        changed, _ = directory.refresh(self.tmp, config(), list_members=broken, read=read)
+        changed, _ = directory.refresh(self.tmp, config(), list_members=broken, read=read, sources=lambda: (None, None))
         self.assertFalse(changed)
         self.assertFalse(self.tmp.exists())
 

@@ -78,7 +78,7 @@ def page_data(config: dict, data: dict) -> dict:
 
 
 PEOPLE_FIELDS = ("name", "username", "institution", "orcid", "photo", "profile", "interests", "offers", "needs",
-                 "first_seen")
+                 "first_seen", "stemed")
 
 
 def data_file(config: dict, payload: dict) -> dict:

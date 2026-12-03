@@ -13,8 +13,14 @@ updates itself every day.
    member's public name, institution, ORCID iD, and **academic interests**. Nothing is scraped from web pages.
 2. **Photos.** The list has no photos, so it also reads each member's one-member API record
    (`/api/v1/members/<username>/`) for the photo.
-3. **Who gets a card.** Every STEMEd+ member. Cards with a photo or academic interests come first, then empty
-   profiles; within each, the newest members come first. The Profiles API has no join date, but its members list
+3. **Who gets a card.** Every STEMEd+ member. The most STEMEd+ people come first: one point each for work in
+   the STEMEd+ Library (same family and first name as an author in the Profile Helper's daily `library.json`), a
+   STEMEd+ group (the ids in the Groups board's `groups.json`), an interest in a STEM+ field or STEM+ education
+   (the shared disciplines list in `config/stemedplus_disciplines.json`, plus AI and data terms such as machine
+   learning), and an Offer:/Need:
+   interest (see `stemed_collaborators/stemed.py`). If either list can't be read, people keep the points they had.
+   Then come other cards with a photo or academic interests, then empty profiles; within each, the newest
+   members come first. The Profiles API has no join date, but its members list
    runs oldest to newest, so each card keeps its place in that list (`joined`). Each card also keeps `first_seen`,
    the date a daily refresh first found the member; people found in the last 30 days get a "New this month"
    badge. People already listed when dates began to be kept have no date, so no one is wrongly marked new. A
