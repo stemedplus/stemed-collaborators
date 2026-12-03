@@ -268,6 +268,7 @@ var DATA = /*__DATA__*/null;
     p._any = p.interests.length + p.offers.length + p.needs.length > 0;
     p._filled = p._any || !!p.photo;
     p._stemed = (p.stemed || []).length;
+    p._on = p.offers.length + p.needs.length > 0;
     p._joined = typeof p.joined === 'number' ? p.joined : -1;
     // New this month: first found within 30 days of the last update.
     p._new = !!(p.first_seen && D.updated && (Date.parse(D.updated.slice(0, 10)) - Date.parse(p.first_seen)) / 864e5 <= 30);
@@ -415,9 +416,10 @@ var DATA = /*__DATA__*/null;
              : (show === 'people' ? [] : orgs).concat(show === 'orgs' ? [] : people);
     var list = pool.map(function (p) { return { p: p, s: score(p, words, phrase) }; }).filter(function (x) { return x.s > 0; });
     // Organizations first, then people; with a search, best matches first within each. The most STEMEd+ people
-    // come first (Library work, STEMEd+ groups, STEM+ education interests, Offer:/Need:), then people with a photo
-    // or interests, then empty profiles; newer members come first within each.
-    list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || ((b.p._stemed || 0) - (a.p._stemed || 0)) || (!!b.p._filled - !!a.p._filled) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
+    // come first (Library work, STEMEd+ groups, STEM+ interests, Offer:/Need:): among them, Offer:/Need: first,
+    // then people with interests, then the rest. Then people with a photo or interests, then empty profiles;
+    // newer members come first within each.
+    list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || (!!b.p._stemed - !!a.p._stemed) || (b.p._stemed ? (!!b.p._on - !!a.p._on) || (!!b.p._any - !!a.p._any) || (b.p._stemed - a.p._stemed) : 0) || (!!b.p._filled - !!a.p._filled) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
     grid.innerHTML = '';
     var frag = document.createDocumentFragment();
     list.forEach(function (x) { frag.appendChild(card(x.p, phrase, words)); });
