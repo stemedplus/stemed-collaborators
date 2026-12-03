@@ -58,6 +58,11 @@ jobs:
       - name: Publish?
         id: mode
         run: python -c "import json; c=json.load(open('config/site.json')); print('preview=' + ('false' if c.get('publish') else 'true'))" >> "$GITHUB_OUTPUT"
+      - name: Write the sitemap for search engines
+        run: |
+          if [ -f "$RUNNER_TEMP/stemedplus-theme/sitemap.py" ]; then
+            python "$RUNNER_TEMP/stemedplus-theme/sitemap.py" output https://stemedplus.github.io/stemed-collaborators/
+          fi
       - name: Keep the page as a download
         uses: actions/upload-artifact@v5
         with:
