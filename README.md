@@ -41,6 +41,12 @@ updates itself every day.
    Commons no longer has direct messages.)
 8. **STEMEd+ Topic Map.** The STEMEd+ Topic Map view draws the interests people list as circles (bigger = more people), joined when at least two people list both topics or when their words overlap (`stemed_collaborators/network.py`). Spellings of one topic are grouped ("Math education", "Mathematics Education"), including one-letter typos in longer words ("Artifical"). The map shows STEM education topics only: a topic needs a word from the list in `network.py` (education, teaching, science, data, geology, ...) and no word that marks another field (literature, philosophy, political, business, ...) unless it is about teaching, so topics such as "Literary theory" or "Political science" stay on cards but off the map. Offer: and Need: topics are always on the map, and a STEM-education topic shows even when only one person lists it. Add words with `map_topic_words`, keep a topic whatever its words with `map_keep` (Environmental humanities is kept already), or drop a topic with `map_leave_out`, in `config/site.json`. Clicking a topic lists who has it and the topics next to it. Above the map, "Possible matches" pairs each Need: with Offer: interests that use similar words. The map is laid out in the browser with d3-force (`site/d3-force.min.js`, ISC license).
 
+   **Email.** Knowledge Commons profiles have no email field, and members can no longer message each other there.
+   So the daily refresh also reads each profile's public About text (`/htmx/profile-info/<username>/`) and, if it
+   holds an email address, the card shows an "Email" button. The Profile Helper adds an "Email: ..." line to About
+   for this. The address is stored as [name, domain] and joined on the page, and it is left out of
+   `collaborators.json`. "View profile" opens the profile in a new tab.
+
 Only public profile fields are used. Nothing is collected from people directly.
 
 ## Organizations (config/organizations.json)

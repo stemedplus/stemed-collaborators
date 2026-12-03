@@ -10,7 +10,9 @@ Who gets a card (config/site.json, "listing"):
     opted in, and the page says so.
   * Usernames in "exclude" never get a card (for anyone who asks to be left out).
 
-Only public profile fields are kept: name, username, institution, ORCID iD, photo, and interests.
+Only public profile fields are kept: name, username, institution, ORCID iD, photo, interests, and an email address
+if the member put one in their public About text (Knowledge Commons profiles have no email field). The email is
+kept in two parts, so the page's data holds no plain address for harvesters; the page joins them into a link.
 
 Order (see order()): STEMEd+ people first (stemed.py: work in the STEMEd+ Library, a STEMEd+ group, STEM+
 interests, Offer:/Need: interests). Among them, people with an Offer: or Need: come first, then people with
@@ -123,6 +125,14 @@ def filled_in(card: dict) -> bool:
     return bool(card.get("photo") or card.get("interests") or card.get("offers") or card.get("needs"))
 
 
+def email_parts(address: str) -> Optional[list]:
+    """["name", "example.edu"] for name@example.edu, or None."""
+    if not address or address.count("@") != 1:
+        return None
+    local, domain = address.split("@")
+    return [local, domain.lower()] if local and domain else None
+
+
 def order(c: dict) -> tuple:
     """Sort key. STEMEd+ people (any signal) first: those with Offer:/Need: at the very top, then those with
     interests, then the rest, more signals first. Then everyone else: photo or interests, then empty profiles.
@@ -135,7 +145,7 @@ def order(c: dict) -> tuple:
 def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter_profiles,
             old_photos: Optional[dict] = None, old_seen: Optional[dict] = None,
             today: Optional[str] = None, sources: Tuple = (None, None),
-            old_stemed: Optional[dict] = None) -> Tuple[List[dict], dict]:
+            old_stemed: Optional[dict] = None, old_email: Optional[dict] = None) -> Tuple[List[dict], dict]:
     """Cards from the members list. Each listed member's own profile is read for their photo only; when it
     doesn't answer, the photo from the last good copy (old_photos, username -> address) is kept.
 
@@ -143,6 +153,7 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     couldn't be read, and then people keep that signal from the last good copy (old_stemed, username -> list)."""
     library_authors, stemed_ids = sources
     old_stemed = old_stemed or {}
+    old_email = old_email or {}
     records = list(members)
     old_photos = old_photos or {}
     # old_seen (username -> date or None) is None when there is no saved copy: then no one gets a date.
@@ -160,8 +171,9 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     cards, unanswered = [], 0
     for username, status, data in read(list(by_name)):
         record = dict(by_name[username])
-        groups = None
+        groups, email = None, None
         if status == commons.OK:
+            email = None if data.get("_email_unread") else data.get("_email", "")
             record["avatar"] = data.get("avatar")
             groups = data.get("groups") if isinstance(data.get("groups"), list) else None
         else:
@@ -170,6 +182,7 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
         card = to_card(username, record, config)
         key = username.lower()
         card["joined"] = joined[key]
+        card["email"] = email_parts(email) if email is not None else old_email.get(key)
         card["stemed"] = stemed.signals(card, by_name[username], groups, library_authors, stemed_ids, old_stemed.get(key))
         card["first_seen"] = (old_seen.get(key) if key in old_seen else today) if old_seen is not None else None
         cards.append(card)
@@ -179,6 +192,7 @@ def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter
     if unanswered:
         counts["photo_not_read"] = unanswered
     counts["stemed"] = sum(1 for c in cards if c["stemed"])
+    counts["email"] = sum(1 for c in cards if c.get("email"))
     cards.sort(key=order)
     counts["listed"] = len(cards)
     return cards, counts
@@ -204,8 +218,9 @@ def refresh(path: Path = DATA, config: Optional[dict] = None, list_members: Call
     old_seen = {p["username"].lower(): p.get("first_seen") for p in old["people"]} if old["people"] else None
     now = now or dt.datetime.now(dt.timezone.utc)
     old_stemed = {p["username"].lower(): p.get("stemed") or [] for p in old["people"]}
+    old_email = {p["username"].lower(): p.get("email") for p in old["people"]}
     cards, counts = collect(members, config, read, old_photos, old_seen, now.strftime("%Y-%m-%d"),
-                            (sources or stemed.fetch_sources)(), old_stemed)
+                            (sources or stemed.fetch_sources)(), old_stemed, old_email)
     if old["people"] and not force and len(cards) < MIN_KEPT * len(old["people"]):
         return False, (f"Kept the last good copy: this read found {len(cards)} cards, under half of the "
                        f"{len(old['people'])} saved. Check Commons, then run again with --force if this is right.")
