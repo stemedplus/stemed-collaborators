@@ -445,14 +445,17 @@ var DATA = /*__DATA__*/null;
     } else {
       count.innerHTML = '';
       var no = list.filter(function (x) { return x.p.kind === 'org'; }).length, np = list.length - no, parts = [];
-      if (np) parts.push(np + (np === 1 ? ' person' : ' people'));
+      // Everyone in the STEMEd+ members list has a card unless opt-in is required (D.preview is true when it isn't).
+      var all = !words.length && show !== 'offer' && show !== 'need';
+      if (np) parts.push(np.toLocaleString('en-US') + (all && D.preview ? (np === 1 ? ' STEMEd+ member' : ' STEMEd+ members') : (np === 1 ? ' person' : ' people')));
       if (no) parts.push(no + (no === 1 ? ' organization' : ' organizations'));
       if ((show === 'offer' || show === 'need') && !words.length && !np) grid.appendChild(exampleCard());
       count.appendChild(el('strong', null, parts.join(' and ')));
-      count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : ' open to collaboration'));
+      count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : D.preview ? '' : ' open to collaboration'));
       var nn = list.filter(function (x) { return x.p._new; }).length;
-      if (nn && !words.length) count.appendChild(document.createTextNode(', including ' + nn + ' new this month. Newest members are shown first'));
+      if (nn && !words.length) count.appendChild(document.createTextNode(', including ' + nn + ' new this month'));
       count.appendChild(document.createTextNode('.'));
+      if (!words.length) count.appendChild(document.createTextNode(' People most involved in STEMEd+ are shown first.'));
     }
   }
   var timer;
