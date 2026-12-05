@@ -73,6 +73,31 @@
   .orgs-cta { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #e3eae3; font-size: 14px; }
   .invite .for { margin: 0; font-size: 14px; color: var(--muted); }
   .invite .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .find-me > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .find-me > summary::-webkit-details-marker { display: none; }
+  .find-me > summary h2 { display: inline; margin: 0 10px 0 0; }
+  .find-me .sum-text { flex: 1 1 420px; min-width: 0; }
+  .find-me .sum-sub { color: var(--muted); font-size: 15px; }
+  .find-me .sum-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--rust); color: #ffffff; font-weight: 800; font-size: 15px; }
+  .find-me .sum-open::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+  .find-me[open] .sum-open::after { transform: rotate(-135deg) translateY(-2px); }
+  .find-me .when-open, .find-me[open] .when-closed { display: none; }
+  .find-me[open] .when-open { display: inline; }
+  .find-me[open] .sum-open { background: #ffffff; color: var(--green); border: 2px solid var(--green); }
+  .find-me > summary:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; border-radius: 10px; }
+  .find-me > .for { margin: 14px 0 0; }
+  .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+  @media (max-width: 860px) { .paths { grid-template-columns: minmax(0, 1fr); } }
+  .path { border: 1px solid #d3e3d3; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .path h3 { margin: 0; font-size: 17px; color: var(--ink); }
+  .time-badge-sm { margin: 0; width: fit-content; padding: 3px 12px; border-radius: 999px; background: #e6f1e6; color: #014704; font-weight: 800; font-size: 13px; }
+  .invite .path ol { grid-template-columns: minmax(0, 1fr); margin: 0; gap: 10px; }
+  .path-lead { margin: 0; font-size: 15px; line-height: 1.55; }
+  .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.55; }
+  .checks li { position: relative; padding-left: 32px; }
+  .checks li::before { content: ""; position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 5px; border: 2px solid var(--green); box-sizing: border-box; }
+  .checks li::after { content: ""; position: absolute; left: 7px; top: 5px; width: 5px; height: 10px; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(45deg); }
+  .find-me .orgs-cta { margin: 14px 0 0; }
   .orgs-add { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 16px 0 0; padding: 14px 18px; border: 2px solid var(--green); border-radius: 16px; background: #f7fbf7; }
   .orgs-add[hidden] { display: none; }
   .orgs-add > div { flex: 999 1 460px; min-width: 0; }
@@ -151,24 +176,39 @@
       <p class="lead">Search STEMEd+ Commons members by the topics, methods, and skills on their profiles: researchers, K-12 teachers, college instructors, and informal educators. Then visit their profile to get in touch.</p>
     </div>
     <aside class="invite" aria-labelledby="add-h">
-      <div class="invite-top">
-        <div>
-          <h2 id="add-h">Help people find you</h2><p class="time-badge" style="display:flex;align-items:center;gap:6px;width:fit-content;margin:6px 0 14px;padding:6px 14px 6px 10px;border-radius:999px;background:#e6f1e6;color:#014704;font-weight:800;font-size:15px;line-height:1.2"><img src="https://stemedplus.github.io/stemed-start-here/home/clock.png" alt="" width="20" height="20" style="width:20px;height:20px;margin:0">About 10 minutes</p>
-          <p class="for">For individuals. Every STEMEd+ member has a card, made from their STEMEd+ Commons profile. Your interests are what people search for. The Profile Helper fills in your profile from your CV, so you mostly copy and paste.</p>
+      <details class="find-me">
+        <summary>
+          <span class="sum-text"><h2 id="add-h">Help people find you</h2><span class="sum-sub">Create or edit your profile so your card shows what you work on and how to reach you.</span></span>
+          <span class="sum-open" aria-hidden="true"><span class="when-closed">Show how</span><span class="when-open">Hide</span></span>
+        </summary>
+        <p class="for">For individuals. Every STEMEd+ member has a card, made from their STEMEd+ Commons profile. Your interests are what people search for.</p>
+        <div class="paths">
+          <section class="path" aria-labelledby="path-new">
+            <h3 id="path-new">New to STEMEd+? Create your profile</h3>
+            <p class="time-badge-sm">About 10 minutes</p>
+            <ol>
+              <li><a id="join-link" href="https://stemedplus.org/join-stemed/">Join STEMEd+</a>. Sign in through your institution, ORCID, or another provider.</li>
+              <li>Open the <a href="https://stemedplus.github.io/stemed-start-here/profile-helper/">Profile Helper</a> and choose your CV. It drafts your About text, academic interests, Offer: and Need: interests, and an email line.</li>
+              <li class="optin-step" hidden>Add the interest <strong class="optin-name"></strong> so you're listed here.</li>
+              <li>Paste each piece into your new profile and click Save. Your card appears within a day.</li>
+            </ol>
+            <div class="btns"><a class="btn rust" href="https://stemedplus.github.io/stemed-start-here/profile-helper/">Open the Profile Helper</a><a class="btn line" href="https://stemedplus.org/join-stemed/">Join STEMEd+</a></div>
+          </section>
+          <section class="path" aria-labelledby="path-edit">
+            <h3 id="path-edit">Already a member? Edit your profile</h3>
+            <p class="time-badge-sm">About 2 minutes</p>
+            <p class="path-lead">Open <a id="edit-link" href="#">Edit profile</a> and check each of these:</p>
+            <ul class="checks">
+              <li><strong>Academic interests:</strong> your topics, plus skills and methods.<br><span class="eg">For example: "science identity", "qualitative interviews", "psychometrics".</span></li>
+              <li><strong>Offer: and Need:</strong> interests that start with those words show on your card as "I can offer" and "I'm looking for".<br><span class="eg">For example: "Offer: K-12 classroom access", "Need: psychometrics help".</span></li>
+              <li><strong>Your email in About:</strong> a line such as "Email: jane.doe@university.edu" gives your card a green <span style="display:inline-block;background:#014704;color:#fff;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600;white-space:nowrap">✉ Email <em style="font-style:normal">your first name</em></span> button. STEMEd+ Commons has no direct messages, so without it people can't write to you.</li>
+              <li class="optin-step" hidden>Add the interest <strong class="optin-name"></strong> so you're listed here.</li>
+            </ul>
+            <p class="path-lead">Save. Your card updates within a day. <span class="eg">Tip: the <a href="https://stemedplus.github.io/stemed-start-here/profile-helper/">Profile Helper</a> can draft all of these from your CV.</span></p>
+          </section>
         </div>
-        <div class="btns"><a class="btn rust" href="https://stemedplus.github.io/stemed-start-here/profile-helper/">Fill in my profile with the Profile Helper</a><a class="btn line" href="https://stemedplus.org/join-stemed/">Join STEMEd+</a></div>
-      </div>
-      <ol>
-        <li><strong>New to STEMEd+?</strong> <a id="join-link" href="https://stemedplus.org/join-stemed/">Join STEMEd+</a> first. Sign in through your institution, ORCID, or another provider.</li>
-        <li>Open the <a href="https://stemedplus.github.io/stemed-start-here/profile-helper/">Profile Helper</a> and choose your CV. It drafts your About text, your interests, and an email line, and you can fix anything in its boxes.</li>
-        <li>Check your <strong>Academic interests</strong>: your topics, plus skills and methods.<br><span class="eg">For example: "science identity", "qualitative interviews", "psychometrics", "teacher professional learning".</span></li>
-        <li>Say what you can offer and what you need: add interests that start with <strong>Offer:</strong> or <strong>Need:</strong>. The Profile Helper has boxes for both.<br><span class="eg">For example: "Offer: qualitative coding", "Offer: K-12 classroom access", "Need: psychometrics help". They show on your card as "I can offer" and "I'm looking for".</span></li>
-        <li><strong>Keep your email in About so people can reach you.</strong> Your card then gets a green <span style="display:inline-block;background:#014704;color:#fff;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600;white-space:nowrap">✉ Email <em style="font-style:normal">your first name</em></span> button. Without it, people who find you have no way to write to you: STEMEd+ Commons has no direct messages.<br><span class="eg">The Profile Helper adds a line such as "Email: jane.doe@university.edu" at the end of About. You can add your website or Mastodon there too.</span></li>
-        <li class="optin-step" hidden>Add the interest <strong class="optin-name"></strong> so you're listed here.</li>
-        <li>Open your profile's <a id="edit-link" href="#">Edit profile</a> page in another tab, paste each piece into the matching place, and click Save.</li>
-        <li>Your card updates within a day.</li>
-      </ol>
-      <p class="orgs-cta"><strong>For organizations:</strong> open to collaboration? <a id="org-contact" href="https://stemedplus.org/contact-us/">Contact us to add an organization card →</a></p>
+        <p class="orgs-cta"><strong>For organizations:</strong> open to collaboration? <a id="org-contact" href="https://stemedplus.org/contact-us/">Contact us to add an organization card →</a></p>
+      </details>
     </aside>
   </div>
 </section>
@@ -253,7 +293,7 @@ var DATA = /*__DATA__*/null;
   function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim(); }
 
   document.querySelectorAll('.optin-name').forEach(function (n) { n.textContent = '"' + (D.opt_in_interest || 'open to collaboration') + '"'; });
-  if (!D.preview) document.querySelector('.optin-step').hidden = false;
+  if (!D.preview) document.querySelectorAll('.optin-step').forEach(function (n) { n.hidden = false; });
   $('edit-link').href = D.edit_profile || 'https://stemedplus.profile.hcommons.org/edit-profile/';
 
   orgs.forEach(function (p) {
