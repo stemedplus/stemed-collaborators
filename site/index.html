@@ -317,13 +317,12 @@ var DATA = /*__DATA__*/null;
     p._new = !!(p.first_seen && D.updated && (Date.parse(D.updated.slice(0, 10)) - Date.parse(p.first_seen)) / 864e5 <= 30);
   });
 
-  // Popular interests: the most common, shown as one-click searches.
-  var freq = {}, label = {};
-  people.forEach(function (p) { p.interests.forEach(function (i, k) { var n = p._ints[k]; if (!n) return; freq[n] = (freq[n] || 0) + 1; label[n] = label[n] || i; }); });
-  var top = Object.keys(freq).filter(function (n) { return freq[n] > 1; }).sort(function (a, b) { return freq[b] - freq[a] || a.localeCompare(b); }).slice(0, 18);
+  // Popular: the most-listed STEMEd+ topics (fields and subfields, AI and data, STEM+ education), chosen when the
+  // page is built (popular_topics in build.py), shown as one-click searches.
+  var top = (D.popular || []).map(function (t) { return t.label; });
   if (top.length) {
     var pop = $('popular'); pop.appendChild(el('span', { 'class': 'lbl' }, 'Popular'));
-    top.forEach(function (n) { var b = el('button', { 'class': 'tag', type: 'button' }, label[n]); b.addEventListener('click', function () { setQuery(label[n]); }); pop.appendChild(b); });
+    top.forEach(function (t) { var b = el('button', { 'class': 'tag', type: 'button' }, t); b.addEventListener('click', function () { setQuery(t); }); pop.appendChild(b); });
   }
 
   function score(p, words, phrase) {

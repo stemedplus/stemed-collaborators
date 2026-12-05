@@ -122,11 +122,9 @@ _NOT = {stem(w) for w in NOT_STEMED}
 _TEACH = {stem(w) for w in TEACHING}
 
 
-def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
-    """cards: [{"id": "p0", "interests": [...], "offers": [...], "needs": [...]}, ...]."""
-    extra_words = {stem(w.lower()) for w in extra_words}
-    keep = {words(t) for t in list(KEEP) + list(keep)}
-    leave_out = {t.lower() for t in leave_out}
+def _grouped(cards: list) -> tuple:
+    """(spelling fixes, {word set: {"names", "has", "offer", "need"}}): every interest, offer and need, with the
+    spellings of one topic grouped together."""
     fixes = spelling_fixes([t for c in cards for k in ("interests", "offers", "needs") for t in c.get(k) or []])
     groups = {}                        # word set -> topic
     for c in cards:
@@ -138,14 +136,34 @@ def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
                 g = groups.setdefault(key, {"names": Counter(), "has": set(), "offer": set(), "need": set()})
                 g["names"][text.strip()] += 1
                 g[kind].add(c["id"])
+    return fixes, groups
 
-    def size(g):
-        return len(g["has"] | g["offer"] | g["need"])
 
-    def label_of(g):
-        # The most common spelling; on a tie, a capitalized one, then the shortest. A bare abbreviation is spelled out.
-        label = sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
-        return SPELLED_OUT.get(label.strip().lower(), label)
+def size(g: dict) -> int:
+    return len(g["has"] | g["offer"] | g["need"])
+
+
+def label_of(g: dict) -> str:
+    # The most common spelling; on a tie, a capitalized one, then the shortest. A bare abbreviation is spelled out.
+    label = sorted(g["names"].items(), key=lambda kv: (-kv[1], not kv[0][:1].isupper(), len(kv[0]), kv[0]))[0][0]
+    return SPELLED_OUT.get(label.strip().lower(), label)
+
+
+def all_topics(cards: list) -> list:
+    """Every topic people list, spellings grouped, most listed first: [{"label", "also", "n"}]. Unlike the map,
+    nothing is left out here; callers choose."""
+    _, groups = _grouped(cards)
+    out = [{"label": label_of(g), "also": sorted(g["names"]), "n": size(g)} for g in groups.values()]
+    out.sort(key=lambda t: (-t["n"], t["label"].lower()))
+    return out
+
+
+def build_network(cards: list, extra_words=(), leave_out=(), keep=()) -> dict:
+    """cards: [{"id": "p0", "interests": [...], "offers": [...], "needs": [...]}, ...]."""
+    extra_words = {stem(w.lower()) for w in extra_words}
+    keep = {words(t) for t in list(KEEP) + list(keep)}
+    leave_out = {t.lower() for t in leave_out}
+    fixes, groups = _grouped(cards)
 
     keep = [k for k, g in groups.items()
             if g["offer"] or g["need"] or on_map(k, extra_words, leave_out, label_of(g), keep)]

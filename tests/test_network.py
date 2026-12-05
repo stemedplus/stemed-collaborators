@@ -99,3 +99,27 @@ class NetworkTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PopularTests(unittest.TestCase):
+    def topics(self):
+        from stemed_collaborators import build
+        cards = ([card(i, ["Digital humanities"]) for i in range(5)] + [card(10 + i, ["Quantum mechanics"]) for i in range(2)]
+                 + [card(20, ["Artificial intelligence (AI)"]), card(21, ["Artifical Intelligence (AI)"])]
+                 + [card(30 + i, ["Environment Science"]) for i in range(2)] + [card(40, ["Geology"])])
+        return build, network.all_topics(cards)
+
+    def test_only_stemed_topics_listed_by_two_or_more(self):
+        build, topics = self.topics()
+        labels = [t["label"] for t in build.popular_topics(topics, {})]
+        self.assertIn("Quantum mechanics", labels)          # a Physics subfield
+        self.assertEqual(len([l for l in labels if "ntelligence" in l]), 1)   # spellings grouped
+        self.assertNotIn("Digital humanities", labels)      # the most listed, but not STEMEd+
+        self.assertNotIn("Geology", labels)                 # only one person
+
+    def test_settings_add_or_leave_out_topics(self):
+        build, topics = self.topics()
+        labels = [t["label"] for t in build.popular_topics(topics, {"popular_keep": ["environment science"],
+                                                                  "popular_leave_out": ["Quantum mechanics"]})]
+        self.assertIn("Environment Science", labels)
+        self.assertNotIn("Quantum mechanics", labels)

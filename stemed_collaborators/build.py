@@ -18,7 +18,7 @@ from email.utils import format_datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import commons, directory, network
+from . import commons, directory, network, stemed
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ("stemedplus-commons-logo.png", "stemedplus-commons-logo-white.png", "stemedplus-theme.css",
@@ -61,6 +61,8 @@ def page_data(config: dict, data: dict) -> dict:
     organizations = load_organizations()
     # Card ids for the topic map: "o0", "o1", ... for organizations and "p0", "p1", ... for people, in page order.
     cards = [dict(o, id="o%d" % i) for i, o in enumerate(organizations)] + [dict(p, id="p%d" % i) for i, p in enumerate(people)]
+    net = network.build_network(cards, config.get("map_topic_words", []), config.get("map_leave_out", []),
+                                config.get("map_keep", []))
     return {
         "updated": data.get("updated"),
         "counts": data.get("counts") or {},
@@ -71,10 +73,35 @@ def page_data(config: dict, data: dict) -> dict:
         "join_url": config.get("join_url", ""),
         "people": people,
         "organizations": organizations,
-        "network": network.build_network(cards, config.get("map_topic_words", []), config.get("map_leave_out", []),
-                                         config.get("map_keep", [])),
+        "network": net,
+        "popular": popular_topics(network.all_topics(cards), config),
         "contact_url": CONTACT,
     }
+
+
+POPULAR_MAX = 18
+
+
+def popular_topics(topics: list, config: dict) -> list:
+    """The Popular row: the most-listed STEMEd+ topics, as one-click searches.
+
+    Topics are grouped as on the topic map, so spellings count together ("Artifical Intelligence (AI)" counts toward
+    "Artificial intelligence (AI)"). A topic is popular when two or more people list it and it is a STEMEd+ field or
+    one of its subfields (the shared disciplines list: "quantum" is Physics), AI or data, or STEM+ education
+    (stemed.stem_interest). So "Digital humanities" or "Jewish studies" stay on people's cards and off this row.
+    config/site.json can add topics ("popular_keep") or leave some out ("popular_leave_out"), by their label.
+    """
+    keep = {t.lower() for t in config.get("popular_keep", [])}
+    leave_out = {t.lower() for t in config.get("popular_leave_out", [])}
+    out = []
+    for t in topics:
+        names = [t["label"]] + t.get("also", [])
+        if t["label"].lower() in leave_out or t["n"] < 2:
+            continue
+        if t["label"].lower() in keep or any(stemed.stem_interest(n) for n in names):
+            out.append({"label": t["label"], "n": t["n"]})
+    out.sort(key=lambda x: (-x["n"], x["label"].lower()))
+    return out[:POPULAR_MAX]
 
 
 PEOPLE_FIELDS = ("name", "username", "institution", "orcid", "photo", "profile", "interests", "offers", "needs",

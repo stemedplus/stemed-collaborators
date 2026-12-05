@@ -8,5 +8,10 @@
     "opt_in_interest": "open to collaboration",
     "exclude": [],
     "_help": "Everyone in the STEMEd+ members list (Profiles API) gets a card, with or without academic interests: the cards show only public profile fields; people get in touch through the contact links on each profile. Set opt_in_required to true only if you ever want to list just members whose interests include opt_in_interest. Add usernames to exclude for anyone who asks to be left out."
-  }
+  },
+  "popular_keep": [
+    "Environment Science"
+  ],
+  "popular_leave_out": [],
+  "_popular_help": "The Popular row shows the 18 most-listed STEMEd+ topics: STEMEd+ fields and their subfields (from stemedplus_disciplines.json), AI and data, and STEM+ education. Spellings are grouped as on the topic map. Add a topic by its label to popular_keep, or leave one out with popular_leave_out (both ignore capitals). A topic needs at least two people."
 }
