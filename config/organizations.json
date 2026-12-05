@@ -5,7 +5,7 @@
       "name": "STEMEd+ Commons",
       "added": "2026-11-18",
       "logo": "stemedplus-commons-logo.png",
-      "summary": "Open to collaborations that strengthen the digital presence, infrastructure, and connectivity of STEM+ education communities.",
+      "summary": "Open to collaborations that strengthen the digital presence, sustainability, and connectivity of STEM+ education communities.",
       "looking_for": "Societies, centers, networks, and research projects to partner on hosting groups and sites, open repositories and DOIs, and shared tools.",
       "interests": [
         "digital infrastructure",
@@ -13,9 +13,9 @@
         "community building",
         "open repositories",
         "STEM+ education research",
-        "Offer: hosting for groups and sites",
+        "Offer: hosting for lists and sites",
         "Offer: open repository with DOIs",
-        "Offer: shared tools"
+        "Offer: shared tools and co-development"
       ],
       "website": "https://stemedplus.org/",
       "contact": "https://stemedplus.org/contact-us/"
