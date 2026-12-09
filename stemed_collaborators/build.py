@@ -26,7 +26,7 @@ ASSETS = ("stemedplus-commons-logo.png", "stemedplus-commons-logo-white.png", "s
 MARK = "/*__DATA__*/null"
 
 
-CONTACT = "https://stemedplus.org/contact-us/"
+CONTACT = "https://stemedplus.github.io/stemed-start-here/send-us/?topic=org"   # What to Send Us, set to an organization card
 
 
 def load_organizations(path: Path = ROOT / "config" / "organizations.json") -> list:
