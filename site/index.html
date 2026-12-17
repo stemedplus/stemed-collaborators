@@ -44,6 +44,10 @@
   .tag:hover, .tag.hit { background: var(--green); border-color: var(--green); color: #ffffff; }
   .count { margin: 22px 0 14px; font-size: 15px; color: var(--muted); }
   .count strong { color: var(--ink); }
+  .count .linkish { font: inherit; color: var(--green); background: none; border: 0; padding: 2px 0; margin: 0;
+                    text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 24px; }
+  .count .linkish:hover { text-decoration-thickness: 2px; }
+  .count .linkish:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding-bottom: 40px; }
   .card { border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #ffffff; }
   .who { display: flex; gap: 14px; align-items: center; }
@@ -284,6 +288,7 @@ var DATA = /*__DATA__*/null;
              looking_for: o.looking_for, logo: o.logo, website: o.website, contact: o.contact };
   });
   var show = 'all';
+  var newOnly = location.hash === '#new';  // "new this month" clicked: only people new this month, newest first
   var $ = function (id) { return document.getElementById(id); };
   var q = $('q'), grid = $('grid'), count = $('count');
   function el(tag, attrs, text) {
@@ -464,11 +469,15 @@ var DATA = /*__DATA__*/null;
              : show === 'need' ? orgs.concat(people).filter(function (p) { return p.needs.length || (p.kind === 'org' && p.looking_for); })
              : (show === 'people' ? [] : orgs).concat(show === 'orgs' ? [] : people);
     var list = pool.map(function (p) { return { p: p, s: score(p, words, phrase) }; }).filter(function (x) { return x.s > 0; });
+    var nn = list.filter(function (x) { return x.p._new; }).length;
+    if (newOnly && !nn) newOnly = false;  // nobody new here (or after a search): show everyone
+    if (newOnly) list = list.filter(function (x) { return x.p._new; });
     // Organizations first, then people; with a search, best matches first within each. The most STEMEd+ people
     // come first (Library work, STEMEd+ groups, STEM+ interests, Offer:/Need:): among them, Offer:/Need: first,
     // then people with interests, then the rest. Then people with a photo or interests, then empty profiles;
     // newer members come first within each.
-    list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || (!!b.p._stemed - !!a.p._stemed) || (b.p._stemed ? (!!b.p._on - !!a.p._on) || (!!b.p._any - !!a.p._any) || (b.p._stemed - a.p._stemed) : 0) || (!!b.p._filled - !!a.p._filled) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
+    if (newOnly) list.sort(function (a, b) { return (b.p.first_seen || '').localeCompare(a.p.first_seen || '') || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
+    else list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || (!!b.p._stemed - !!a.p._stemed) || (b.p._stemed ? (!!b.p._on - !!a.p._on) || (!!b.p._any - !!a.p._any) || (b.p._stemed - a.p._stemed) : 0) || (!!b.p._filled - !!a.p._filled) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
     grid.innerHTML = '';
     var frag = document.createDocumentFragment();
     list.forEach(function (x) { frag.appendChild(card(x.p, phrase, words)); });
@@ -492,13 +501,30 @@ var DATA = /*__DATA__*/null;
       if (np) parts.push(np.toLocaleString('en-US') + (all && D.preview ? (np === 1 ? ' STEMEd+ member' : ' STEMEd+ members') : (np === 1 ? ' person' : ' people')));
       if (no) parts.push(no + (no === 1 ? ' organization' : ' organizations'));
       if ((show === 'offer' || show === 'need') && !words.length && !np) grid.appendChild(exampleCard());
-      count.appendChild(el('strong', null, parts.join(' and ')));
-      count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : D.preview ? '' : ' open to collaboration'));
-      var nn = list.filter(function (x) { return x.p._new; }).length;
-      if (nn && !words.length) count.appendChild(document.createTextNode(', including ' + nn + ' new this month'));
-      count.appendChild(document.createTextNode('.'));
-      if (!words.length) count.appendChild(document.createTextNode(' People most involved in STEMEd+ are shown first.'));
+      if (newOnly) {
+        count.appendChild(el('strong', null, list.length.toLocaleString('en-US') + (list.length === 1 ? ' new member' : ' new members') + ' this month'));
+        count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ', offering expertise or help' : show === 'need' ? ', looking for expertise or partners' : ''));
+        count.appendChild(document.createTextNode(', newest first. '));
+        count.appendChild(newButton('Show everyone', false));
+        count.appendChild(document.createTextNode('.'));
+      } else {
+        count.appendChild(el('strong', null, parts.join(' and ')));
+        count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : D.preview ? '' : ' open to collaboration'));
+        if (nn) { count.appendChild(document.createTextNode(', including ')); count.appendChild(newButton(nn.toLocaleString('en-US') + ' new this month', true)); }
+        count.appendChild(document.createTextNode('.'));
+        if (!words.length) count.appendChild(document.createTextNode(' People most involved in STEMEd+ are shown first.'));
+      }
     }
+  }
+  // "new this month" in the count: a button that shows only them (newest first), and back. #new links to it.
+  function newButton(text, on) {
+    var b = el('button', { type: 'button', 'class': 'linkish', title: on ? 'Show only people new this month, newest first' : 'Show everyone again' }, text);
+    b.addEventListener('click', function () {
+      newOnly = on; render();
+      if (!q.value.trim()) history.replaceState(null, '', on ? '#new' : location.pathname);
+      var f = count.querySelector('.linkish'); if (f) f.focus();  // keep the keyboard where it was
+    });
+    return b;
   }
   var timer;
   function setQuery(v) { q.value = v; render(); history.replaceState(null, '', v ? '#q=' + encodeURIComponent(v) : location.pathname); q.focus(); window.scrollTo({ top: q.getBoundingClientRect().top + window.pageYOffset - 20 }); }
