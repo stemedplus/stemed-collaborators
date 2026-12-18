@@ -65,22 +65,33 @@ class Signals(unittest.TestCase):
 
 
 class Order(unittest.TestCase):
-    def test_stemed_people_offer_need_then_interests(self):
+    def test_stem_people_first_then_others_then_empty(self):
         def c(name, joined, stemed_, interests=(), offers=(), photo=""):
             return {"username": name, "joined": joined, "stemed": list(stemed_), "interests": list(interests),
                     "offers": list(offers), "needs": [], "photo": photo}
+        pic = "https://x/p.jpg"
         cards = [
-            c("plain_new", 9, [], ["psychometrics"]),
-            c("empty", 8, []),
-            c("lib_only_photo", 7, ["library"], photo="https://x/p.jpg"),
-            c("interests_old", 1, ["interests"], ["physics"]),
-            c("interests_two", 2, ["library", "interests"], ["physics"]),
-            c("offer_old", 0, ["interests", "offer_need"], ["physics"], ["coding"]),
-            c("offer_new", 5, ["offer_need"], [], ["mentoring"]),
+            c("empty_new", 20, []),
+            c("lib_empty", 19, ["library"]),
+            c("other_photo", 18, [], photo=pic),
+            c("other_int", 17, [], ["Roman history"]),
+            c("other_both", 16, [], ["Roman history"], photo=pic),
+            c("other_offer_both", 15, ["offer_need"], [], ["editing"], photo=pic),
+            c("lib_photo", 14, ["library"], photo=pic),
+            c("stem_int_old", 1, ["interests"], ["physics"]),
+            c("stem_int_new", 13, ["interests"], ["physics"]),
+            c("group_both", 2, ["group"], ["Roman history"], photo=pic),
+            c("stem_both", 3, ["interests", "offer_need"], ["physics"], ["coding"], photo=pic),
         ]
         cards.sort(key=directory.order)
-        self.assertEqual([x["username"] for x in cards],
-                         ["offer_old", "offer_new", "interests_two", "interests_old", "lib_only_photo", "plain_new", "empty"])
+        self.assertEqual([x["username"] for x in cards], [
+            "stem_both", "group_both",          # STEM: interests and photo
+            "stem_int_new", "stem_int_old",     # STEM: interests only, newest first
+            "lib_photo",                        # STEM: photo only
+            "other_both", "other_offer_both",   # others: interests and photo, newest first
+            "other_int", "other_photo",         # others: interests only, then photo only
+            "empty_new", "lib_empty",           # no photo, no interests
+        ])
 
 
 if __name__ == "__main__":

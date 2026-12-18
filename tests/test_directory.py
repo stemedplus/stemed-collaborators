@@ -86,8 +86,8 @@ class Cards(unittest.TestCase):
 
     def test_everyone_gets_a_card_with_or_without_interests(self):
         names, cards, counts = self.names(config())
-        # Photo or interests first (ben.k, ana), then empty profiles (dee, cy); newest members first in each.
-        self.assertEqual(names, ["ben.k", "ana", "dee", "cy"])
+        # Interests and a photo (ana), then interests only (ben.k), then empty profiles (dee, cy), newest first.
+        self.assertEqual(names, ["ana", "ben.k", "dee", "cy"])
         self.assertEqual((counts["members"], counts["listed"], counts["no_interests"]), (4, 4, 2))
         by = {c["username"]: c for c in cards}
         self.assertEqual(by["cy"]["interests"], [])
@@ -273,7 +273,7 @@ class Feeds(unittest.TestCase):
         cards, counts = directory.collect(members("ana", "ben.k"), config(), read)
         build.build(out, config(), {"updated": "2026-11-25T10:00:00Z", "counts": counts, "people": cards})
         data = json.loads((out / "collaborators.json").read_text())
-        self.assertEqual([p["username"] for p in data["people"]], ["ben.k", "ana"])
+        self.assertEqual([p["username"] for p in data["people"]], ["ana", "ben.k"])
         self.assertEqual(set(data["people"][0]), set(build.PEOPLE_FIELDS))
         self.assertTrue(data["organizations"])
         rss = ET.parse(out / "feeds" / "organizations.xml").getroot()
