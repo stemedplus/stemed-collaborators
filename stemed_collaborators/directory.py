@@ -133,13 +133,25 @@ def email_parts(address: str) -> Optional[list]:
     return [local, domain.lower()] if local and domain else None
 
 
-def order(c: dict) -> tuple:
-    """Sort key. STEMEd+ people (any signal) first: those with Offer:/Need: at the very top, then those with
-    interests, then the rest, more signals first. Then everyone else: photo or interests, then empty profiles.
-    Newest members first within each."""
+STEM_SIGNALS = {"interests", "library", "group"}
+
+
+def tier(c: dict) -> int:
+    """0-6. STEM or education people first (STEM+ interests, or work in the Library, or in a STEMEd+ group):
+    interests and a photo, then interests only, then a photo only. Then everyone else the same way.
+    Last, people with no photo and no interests."""
     has_interests = bool(c.get("interests") or c.get("offers") or c.get("needs"))
-    return (not c.get("stemed"), not (c.get("offers") or c.get("needs")), not has_interests,
-            -len(c.get("stemed") or []), not filled_in(c), -c["joined"])
+    photo = bool(c.get("photo"))
+    if not (has_interests or photo):
+        return 6
+    within = 0 if has_interests and photo else 1 if has_interests else 2
+    stem = bool(STEM_SIGNALS & set(c.get("stemed") or []))
+    return within if stem else 3 + within
+
+
+def order(c: dict) -> tuple:
+    """Sort key: tier, then newest members first."""
+    return (tier(c), -c["joined"])
 
 
 def collect(members: Iterable[dict], config: dict, read: Callable = commons.iter_profiles,
