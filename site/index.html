@@ -324,7 +324,7 @@ var DATA = /*__DATA__*/null;
     // with interests and a photo, interests only, photo only; then everyone else the same way; then empty profiles.
     var within = p._any && p.photo ? 0 : p._any ? 1 : p.photo ? 2 : -1;
     var stem = (p.stemed || []).some(function (s) { return s === 'interests' || s === 'library' || s === 'group'; });
-    p._tier = within < 0 ? 6 : (stem ? within : 3 + within);
+    p._tier = p.last ? 7 : within < 0 ? 6 : (stem ? within : 3 + within);  // 7: religious studies and similar, at the very end
     // New this month: first found within 30 days of the last update.
     p._new = !!(p.first_seen && D.updated && (Date.parse(D.updated.slice(0, 10)) - Date.parse(p.first_seen)) / 864e5 <= 30);
   });
@@ -480,7 +480,7 @@ var DATA = /*__DATA__*/null;
     // Organizations first, then people; with a search, best matches first within each. Then by tier (STEM or
     // education people with interests and a photo, interests only, photo only; then others the same way; then
     // empty profiles), newer members first within each.
-    if (newOnly) list.sort(function (a, b) { return (b.p.first_seen || '').localeCompare(a.p.first_seen || '') || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
+    if (newOnly) list.sort(function (a, b) { return ((a.p._tier === 7) - (b.p._tier === 7)) || (b.p.first_seen || '').localeCompare(a.p.first_seen || '') || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
     else list.sort(function (a, b) { return ((b.p.kind === 'org') - (a.p.kind === 'org')) || (words.length ? b.s - a.s : 0) || ((a.p._tier || 0) - (b.p._tier || 0)) || (b.p._joined - a.p._joined) || a.p.name.localeCompare(b.p.name); });
     grid.innerHTML = '';
     var frag = document.createDocumentFragment();

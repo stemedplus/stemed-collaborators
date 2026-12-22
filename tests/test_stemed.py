@@ -93,6 +93,25 @@ class Order(unittest.TestCase):
             "empty_new", "lib_empty",           # no photo, no interests
         ])
 
+    def test_religious_studies_go_to_the_very_end_even_when_new(self):
+        pic = "https://example.org/a.jpg"
+        cards = [
+            {"username": "bible_new", "joined": 99, "photo": pic, "interests": ["Biblical Hebrew", "physics education"],
+             "offers": [], "needs": [], "stemed": ["interests"]},
+            {"username": "empty", "joined": 1, "photo": "", "interests": [], "offers": [], "needs": [], "stemed": []},
+            {"username": "theology", "joined": 50, "photo": "", "interests": [], "offers": ["Public Theology"],
+             "needs": [], "stemed": []},
+            {"username": "history", "joined": 2, "photo": "", "interests": ["Roman history"], "offers": [], "needs": [],
+             "stemed": []},
+        ]
+        cards.sort(key=directory.order)
+        self.assertEqual([x["username"] for x in cards], ["history", "empty", "bible_new", "theology"])
+        for words in ["Religious studies", "Jewish thought", "Islamic law", "Comparative Religion", "Septuagint",
+                      "Transitional Ministry", "الدراسات الإسلامية"]:
+            self.assertTrue(directory.listed_last({"interests": [words]}), words)
+        for words in ["Physics education", "Data science", "Bibliometrics", "Mathematics"]:
+            self.assertFalse(directory.listed_last({"interests": [words]}), words)
+
 
 if __name__ == "__main__":
     unittest.main()

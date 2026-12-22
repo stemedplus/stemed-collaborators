@@ -135,11 +135,29 @@ def email_parts(address: str) -> Optional[list]:
 
 STEM_SIGNALS = {"interests", "library", "group"}
 
+# Religious studies, biblical studies, theology and the like: these profiles go to the very end of the directory,
+# after empty profiles, new or not. Matched on interests, offers and needs (whole words, any case).
+LAST_FIELDS = re.compile(
+    r"\b(religio\w*|biblical|bibles?|theolog\w*|divinity|scriptur\w*|new testament|old testament|hebrew bible"
+    r"|septuagint|patristic\w*|christian\w*|church\w*|lutheran\w*|catholic\w*|protestant\w*|evangelical\w*"
+    r"|jewish|judaism|judaic\w*|islam\w*|qur'?an\w*|koran|buddhis\w*|hindu\w*|liturg\w*|homiletic\w*"
+    r"|missiolog\w*|ministry|pastoral|hagiograph\w*|sacred texts?|spirituality|mysticism|esoter\w*"
+    r"|demonolog\w*|heresiolog\w*|apocalyptic|kingdom of god|body of christ)\b"
+    r"|إسلام|الإسلامية|اللاهوت", re.I)
+
+
+def listed_last(c: dict) -> bool:
+    """True for religious studies, biblical studies, theology and similar interests (LAST_FIELDS)."""
+    return any(LAST_FIELDS.search(str(i)) for i in (c.get("interests") or []) + (c.get("offers") or []) + (c.get("needs") or []))
+
 
 def tier(c: dict) -> int:
-    """0-6. STEM or education people first (STEM+ interests, or work in the Library, or in a STEMEd+ group):
+    """0-7. STEM or education people first (STEM+ interests, or work in the Library, or in a STEMEd+ group):
     interests and a photo, then interests only, then a photo only. Then everyone else the same way.
-    Last, people with no photo and no interests."""
+    Then people with no photo and no interests. At the very end (7), religious studies, biblical studies, theology
+    and similar (listed_last), whatever else their profile has."""
+    if listed_last(c):
+        return 7
     has_interests = bool(c.get("interests") or c.get("offers") or c.get("needs"))
     photo = bool(c.get("photo"))
     if not (has_interests or photo):

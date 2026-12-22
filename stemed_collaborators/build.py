@@ -71,7 +71,8 @@ def page_data(config: dict, data: dict) -> dict:
         "edit_profile": commons.EDIT_PROFILE,
         "directory": commons.BASE + "/members/",
         "join_url": config.get("join_url", ""),
-        "people": people,
+        # "last": religious studies and similar go to the very end (directory.listed_last); page only, not in the data file.
+        "people": [dict(p, last=True) if directory.listed_last(p) else p for p in people],
         "organizations": organizations,
         "network": net,
         "popular": popular_topics(network.all_topics(cards), config),
