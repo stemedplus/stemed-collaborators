@@ -142,8 +142,15 @@ LAST_FIELDS = re.compile(
     r"|septuagint|patristic\w*|christian\w*|church\w*|lutheran\w*|catholic\w*|protestant\w*|evangelical\w*"
     r"|jewish|judaism|judaic\w*|islam\w*|qur'?an\w*|koran|buddhis\w*|hindu\w*|liturg\w*|homiletic\w*"
     r"|missiolog\w*|ministry|pastoral|hagiograph\w*|sacred texts?|spirituality|mysticism|esoter\w*"
-    r"|demonolog\w*|heresiolog\w*|apocalyptic|kingdom of god|body of christ)\b"
-    r"|إسلام|الإسلامية|اللاهوت", re.I)
+    r"|demonolog\w*|heresiolog\w*|apocalyptic|kingdom of god|body of christ|hadiths?|ahadith|sunnah?|seerah|s[iī]rah?|prophet (?:muhammad|mohammed|mohammad)\w*"
+    r"|gospels?|jesus|christolog\w*|ecclesiolog\w*|eschatolog\w*|apologetics|pauline|seminar(?:y|ies)|pastors?|clergy"
+    r"|evangeli[sz]\w*|sacrament\w*|monastic\w*|monasticism|orthodox christian\w*|anglican\w*|methodis[mt]\w*"
+    r"|pentecostal\w*|baptists?|mormon\w*|latter-day saints?|torah|talmud\w*|rabbi\w*|midrash\w*|mishna\w*"
+    r"|halakh?a\w*|kabbal\w*|tanakh|vedas?|vedic|vedanta|upanishad\w*|bhagavad gita|dharma\w*|dhamma|sutras?|suttas?"
+    r"|zen|theravada|mahayana|pali canon|sikh\w*|gurbani|guru granth|jain\w*|taois\w*|daois\w*|confucian\w*|shinto\w*"
+    r"|bah[aá]'?[iíí]\w*|zoroastrian\w*|faith|spiritual\w*|pilgrimage\w*|goddess\w*|deity|deities|sacred"
+    r"|tafs[iī]r|fiqh|shar[iī]'?ah?|sunni|shi'?a|shiite|qur[ʾ’']?[aā]n\w*|sufism|sufi)\b"
+    r"|إسلام|الإسلامية|اللاهوت|الحديث|السنة النبوية|السيرة النبوية|التفسير|الفقه", re.I)
 
 
 def listed_last(c: dict) -> bool:
