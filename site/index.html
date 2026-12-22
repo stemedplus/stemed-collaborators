@@ -38,7 +38,12 @@
   .search input { flex: 1 1 360px; min-height: 52px; padding: 0 18px; font: inherit; font-size: 17px; border: 2px solid #9cc09c; border-radius: 999px; color: var(--ink); }
   .search input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px #cfe5cf; }
   .clear { font: inherit; font-weight: 700; background: none; border: none; color: var(--green); cursor: pointer; min-height: 44px; padding: 0 8px; text-decoration: underline; }
-  .popular { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .popular { margin: 16px 0 0; }
+  .brow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .brow .tag .n { font-weight: 600; opacity: .75; margin-left: 4px; }
+  .tag.big { font-size: 15px; padding: 8px 15px; }
+  .tag[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #ffffff; }
+  .tag[aria-pressed="true"]::after { content: " \00d7"; }
   .popular span.lbl { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--green); margin-right: 4px; }
   .tag { font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; padding: 5px 11px; border-radius: 999px; border: 1px solid #c9dfc9; background: var(--tag); color: var(--green); cursor: pointer; text-align: left; }
   .tag:hover, .tag.hit { background: var(--green); border-color: var(--green); color: #ffffff; }
@@ -331,10 +336,40 @@ var DATA = /*__DATA__*/null;
 
   // Popular: the most-listed STEMEd+ topics (fields and subfields, AI and data, STEM+ education), chosen when the
   // page is built (popular_topics in build.py), shown as one-click searches.
+  // Browse: the four STEMEd+ topics (larger buttons), then the shared STEMEd+ disciplines, counted with the same
+  // matching words as every STEMEd+ board (fields.py), so "geology", "earth science" and "geoscience" are all Earth
+  // Science. One topic and one discipline can be chosen together, with a search too; click again to clear.
+  // Then the other common STEMEd+ interests no discipline or topic counts (Popular: AI, data science...).
+  var B = D.browse || { topics: [], disciplines: [] }, sel = { t: null, d: null }, browseBtns = [];
+  var LABEL = {}; B.topics.forEach(function (x) { LABEL['t' + x.id] = x.label; }); B.disciplines.forEach(function (x) { LABEL['d' + x.id] = x.label; });
+  function browseRow(title, items, kind, big) {
+    if (!items.length) return;
+    var row = el('div', { 'class': 'brow', role: 'group', 'aria-label': title }); row.appendChild(el('span', { 'class': 'lbl' }, title));
+    items.forEach(function (x) {
+      var b = el('button', { 'class': 'tag' + (big ? ' big' : ''), type: 'button', 'aria-pressed': 'false', 'data-goatcounter-click': 'collab-' + kind + '-' + x.id }, x.label);
+      b.appendChild(el('span', { 'class': 'n' }, x.n.toLocaleString('en-US')));
+      b.dataset.kind = kind; b.dataset.id = x.id;
+      b.addEventListener('click', function () { sel[kind] = sel[kind] === x.id ? null : x.id; newOnly = false; render(); saveHash(); });
+      browseBtns.push(b); row.appendChild(b);
+    });
+    $('popular').appendChild(row);
+  }
+  browseRow('Topics', B.topics.filter(function (x) { return x.n; }), 't', true);
+  browseRow('Disciplines', B.disciplines, 'd', false);
   var top = (D.popular || []).map(function (t) { return t.label; });
   if (top.length) {
-    var pop = $('popular'); pop.appendChild(el('span', { 'class': 'lbl' }, 'Popular'));
+    var pop = el('div', { 'class': 'brow', role: 'group', 'aria-label': 'Also popular' }); pop.appendChild(el('span', { 'class': 'lbl' }, 'Also popular'));
     top.forEach(function (t) { var b = el('button', { 'class': 'tag', type: 'button' }, t); b.addEventListener('click', function () { setQuery(t); }); pop.appendChild(b); });
+    $('popular').appendChild(pop);
+  }
+  function inSel(p) { return (!sel.t || (p.ft || []).indexOf(sel.t) >= 0) && (!sel.d || (p.fd || []).indexOf(sel.d) >= 0); }
+  function selWords() { return [sel.t && LABEL['t' + sel.t], sel.d && LABEL['d' + sel.d]].filter(Boolean); }
+  function saveHash() {
+    var parts = [], v = q.value.trim();
+    if (v) parts.push('q=' + encodeURIComponent(v));
+    if (sel.t) parts.push('t=' + sel.t);
+    if (sel.d) parts.push('d=' + sel.d);
+    history.replaceState(null, '', parts.length ? '#' + parts.join('&') : location.pathname);
   }
 
   function score(p, words, phrase) {
@@ -473,7 +508,9 @@ var DATA = /*__DATA__*/null;
     var pool = show === 'offer' ? orgs.concat(people).filter(function (p) { return p.offers.length; })
              : show === 'need' ? orgs.concat(people).filter(function (p) { return p.needs.length || (p.kind === 'org' && p.looking_for); })
              : (show === 'people' ? [] : orgs).concat(show === 'orgs' ? [] : people);
-    var list = pool.map(function (p) { return { p: p, s: score(p, words, phrase) }; }).filter(function (x) { return x.s > 0; });
+    browseBtns.forEach(function (b) { b.setAttribute('aria-pressed', sel[b.dataset.kind] === b.dataset.id ? 'true' : 'false'); });
+    var chosen = selWords();
+    var list = pool.filter(inSel).map(function (p) { return { p: p, s: score(p, words, phrase) }; }).filter(function (x) { return x.s > 0; });
     var nn = list.filter(function (x) { return x.p._new; }).length;
     if (newOnly && !nn) newOnly = false;  // nobody new here (or after a search): show everyone
     if (newOnly) list = list.filter(function (x) { return x.p._new; });
@@ -494,14 +531,16 @@ var DATA = /*__DATA__*/null;
       if (show === 'offer' || show === 'need') grid.appendChild(exampleCard());
     } else if (!list.length) {
       count.textContent = '';
-      var e = el('div', { 'class': 'empty' }); e.appendChild(document.createTextNode('No one matches "' + raw + '" yet. Try a broader word, or browse '));
+      var e = el('div', { 'class': 'empty' });
+      if (chosen.length && !raw) { e.textContent = 'No one is listed under ' + chosen.join(' and ') + ' here yet. Try one of them on its own.'; grid.appendChild(e); return; }
+      e.appendChild(document.createTextNode('No one matches "' + raw + '"' + (chosen.length ? ' in ' + chosen.join(' and ') : '') + ' yet. Try a broader word, or browse '));
       var a = ext((D.directory || '') + '?interest=' + encodeURIComponent(raw), 'all STEMEd+ members with this interest'); e.appendChild(a); e.appendChild(document.createTextNode('.'));
       grid.appendChild(e);
     } else {
       count.innerHTML = '';
       var no = list.filter(function (x) { return x.p.kind === 'org'; }).length, np = list.length - no, parts = [];
       // Everyone in the STEMEd+ members list has a card unless opt-in is required (D.preview is true when it isn't).
-      var all = !words.length && show !== 'offer' && show !== 'need';
+      var all = !words.length && !chosen.length && show !== 'offer' && show !== 'need';
       if (np) parts.push(np.toLocaleString('en-US') + (all && D.preview ? (np === 1 ? ' STEMEd+ member' : ' STEMEd+ members') : (np === 1 ? ' person' : ' people')));
       if (no) parts.push(no + (no === 1 ? ' organization' : ' organizations'));
       if ((show === 'offer' || show === 'need') && !words.length && !np) grid.appendChild(exampleCard());
@@ -513,10 +552,11 @@ var DATA = /*__DATA__*/null;
         count.appendChild(document.createTextNode('.'));
       } else {
         count.appendChild(el('strong', null, parts.join(' and ')));
-        count.appendChild(document.createTextNode(words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : D.preview ? '' : ' open to collaboration'));
+        count.appendChild(document.createTextNode((chosen.length ? ' in ' + chosen.join(' and ') : '') + (words.length ? ' matching "' + raw + '"' : show === 'offer' ? ' offering expertise or help' : show === 'need' ? ' looking for expertise or partners' : D.preview || chosen.length ? '' : ' open to collaboration')));
         if (nn) { count.appendChild(document.createTextNode(', including ')); count.appendChild(newButton(nn.toLocaleString('en-US') + ' new this month', true)); }
         count.appendChild(document.createTextNode('.'));
         if (!words.length) count.appendChild(document.createTextNode(' People most involved in STEMEd+ are shown first.'));
+        if (chosen.length) { count.appendChild(document.createTextNode(' ')); var cl = el('button', { type: 'button', 'class': 'linkish' }, 'Clear ' + (chosen.length > 1 ? 'topic and discipline' : sel.t ? 'topic' : 'discipline')); cl.addEventListener('click', function () { sel.t = sel.d = null; render(); saveHash(); }); count.appendChild(cl); count.appendChild(document.createTextNode('.')); }
       }
     }
   }
@@ -525,14 +565,14 @@ var DATA = /*__DATA__*/null;
     var b = el('button', { type: 'button', 'class': 'linkish', title: on ? 'Show only people new this month, newest first' : 'Show everyone again' }, text);
     b.addEventListener('click', function () {
       newOnly = on; render();
-      if (!q.value.trim()) history.replaceState(null, '', on ? '#new' : location.pathname);
+      if (!q.value.trim() && !sel.t && !sel.d) history.replaceState(null, '', on ? '#new' : location.pathname);
       var f = count.querySelector('.linkish'); if (f) f.focus();  // keep the keyboard where it was
     });
     return b;
   }
   var timer;
-  function setQuery(v) { q.value = v; render(); history.replaceState(null, '', v ? '#q=' + encodeURIComponent(v) : location.pathname); q.focus(); window.scrollTo({ top: q.getBoundingClientRect().top + window.pageYOffset - 20 }); }
-  q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { render(); history.replaceState(null, '', q.value.trim() ? '#q=' + encodeURIComponent(q.value.trim()) : location.pathname); }, 120); });
+  function setQuery(v) { q.value = v; render(); saveHash(); q.focus(); window.scrollTo({ top: q.getBoundingClientRect().top + window.pageYOffset - 20 }); }
+  q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { render(); saveHash(); }, 120); });
   $('clear').addEventListener('click', function () { setQuery(''); });
   document.querySelectorAll('.show button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -690,7 +730,12 @@ var DATA = /*__DATA__*/null;
 
   if (D.edit_profile) $('offer-tip-link').href = D.edit_profile;
   if (D.contact_url) { $('org-contact').href = D.contact_url; $('orgs-add-link').href = D.contact_url; }
-  var m = location.hash.match(/^#q=(.*)$/); if (m) q.value = decodeURIComponent(m[1]);
+  location.hash.replace(/^#/, '').split('&').forEach(function (kv) {
+    var i = kv.indexOf('='), k = kv.slice(0, i), v = kv.slice(i + 1);
+    if (i < 0) return;
+    if (k === 'q') q.value = decodeURIComponent(v);
+    if ((k === 't' || k === 'd') && LABEL[k + v]) sel[k] = v;
+  });
   render();
   var c = D.counts || {};
   if (D.updated) $('note').textContent = 'Updated daily from STEMEd+ Commons profiles. Last update ' + D.updated.slice(0, 10) + (c.members ? ': ' + (c.listed || people.length) + ' of ' + c.members + ' STEMEd+ members are listed.' : '.');

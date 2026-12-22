@@ -112,7 +112,7 @@ class PopularTests(unittest.TestCase):
     def test_only_stemed_topics_listed_by_two_or_more(self):
         build, topics = self.topics()
         labels = [t["label"] for t in build.popular_topics(topics, {})]
-        self.assertIn("Quantum mechanics", labels)          # a Physics subfield
+        self.assertNotIn("Quantum mechanics", labels)       # a Physics subfield: counted under Physics in Browse
         self.assertEqual(len([l for l in labels if "ntelligence" in l]), 1)   # spellings grouped
         self.assertNotIn("Digital humanities", labels)      # the most listed, but not STEMEd+
         self.assertNotIn("Geology", labels)                 # only one person
