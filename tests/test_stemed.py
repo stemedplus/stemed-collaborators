@@ -113,5 +113,23 @@ class Order(unittest.TestCase):
             self.assertFalse(directory.listed_last({"interests": [words]}), words)
 
 
+class Browse(unittest.TestCase):
+    def test_like_terms_count_as_one_discipline_and_topics_come_in_order(self):
+        from stemed_collaborators import fields
+        cards = []
+        for words in (["Geology"], ["Earth science", "geoscience education"], ["Geosciences"], ["Teacher education"]):
+            c = {"interests": words, "offers": [], "needs": []}
+            c["fd"], c["ft"] = fields.tag(c)
+            cards.append(c)
+        b = fields.browse(cards)
+        earth = [d for d in b["disciplines"] if d["id"] == "earth_science"]
+        self.assertEqual(earth[0]["n"], 3)
+        self.assertEqual([t["id"] for t in b["topics"]], ["formal_education", "informal_education",
+                                                          "identity_equity_belonging", "assessment_evaluation_research"])
+        self.assertGreaterEqual(b["topics"][0]["n"], 1)
+        self.assertTrue(fields.covered("Geoscience"))
+        self.assertFalse(fields.covered("Digital humanities"))
+
+
 if __name__ == "__main__":
     unittest.main()

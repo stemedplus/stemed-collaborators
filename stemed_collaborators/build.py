@@ -18,7 +18,7 @@ from email.utils import format_datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import commons, directory, network, stemed
+from . import commons, directory, fields, network, stemed
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ("stemedplus-commons-logo.png", "stemedplus-commons-logo-white.png", "stemedplus-theme.css",
@@ -57,8 +57,10 @@ def load_organizations(path: Path = ROOT / "config" / "organizations.json") -> l
 
 def page_data(config: dict, data: dict) -> dict:
     required, opt_in, _ = directory.listing_rules(config)
-    people = data.get("people") or []
-    organizations = load_organizations()
+    # Page-only fields: "last" (religious studies and similar go to the very end, directory.listed_last), and
+    # "fd"/"ft", the disciplines and topics the card matches (fields.tag), for the Browse rows.
+    people = [with_fields(dict(p, last=True) if directory.listed_last(p) else dict(p)) for p in data.get("people") or []]
+    organizations = [with_fields(dict(o)) for o in load_organizations()]
     # Card ids for the topic map: "o0", "o1", ... for organizations and "p0", "p1", ... for people, in page order.
     cards = [dict(o, id="o%d" % i) for i, o in enumerate(organizations)] + [dict(p, id="p%d" % i) for i, p in enumerate(people)]
     net = network.build_network(cards, config.get("map_topic_words", []), config.get("map_leave_out", []),
@@ -72,15 +74,21 @@ def page_data(config: dict, data: dict) -> dict:
         "directory": commons.BASE + "/members/",
         "join_url": config.get("join_url", ""),
         # "last": religious studies and similar go to the very end (directory.listed_last); page only, not in the data file.
-        "people": [dict(p, last=True) if directory.listed_last(p) else p for p in people],
+        "people": people,
         "organizations": organizations,
         "network": net,
+        "browse": fields.browse(people + organizations),
         "popular": popular_topics(network.all_topics(cards), config),
         "contact_url": CONTACT,
     }
 
 
 POPULAR_MAX = 18
+
+
+def with_fields(card: dict) -> dict:
+    card["fd"], card["ft"] = fields.tag(card)
+    return card
 
 
 def popular_topics(topics: list, config: dict) -> list:
@@ -90,6 +98,8 @@ def popular_topics(topics: list, config: dict) -> list:
     "Artificial intelligence (AI)"). A topic is popular when two or more people list it and it is a STEMEd+ field or
     one of its subfields (the shared disciplines list: "quantum" is Physics), AI or data, or STEM+ education
     (stemed.stem_interest). So "Digital humanities" or "Jewish studies" stay on people's cards and off this row.
+    Topics a discipline or one of the four STEMEd+ topics already counts are left out ("Geology" is in Earth Science,
+    in the Browse rows above), so this row holds the other common ones, such as AI or data science.
     config/site.json can add topics ("popular_keep") or leave some out ("popular_leave_out"), by their label.
     """
     keep = {t.lower() for t in config.get("popular_keep", [])}
@@ -99,6 +109,8 @@ def popular_topics(topics: list, config: dict) -> list:
         names = [t["label"]] + t.get("also", [])
         if t["label"].lower() in leave_out or t["n"] < 2:
             continue
+        if t["label"].lower() not in keep and all(fields.covered(n) for n in names):
+            continue  # already counted under a discipline or topic in the Browse rows
         if t["label"].lower() in keep or any(stemed.stem_interest(n) for n in names):
             out.append({"label": t["label"], "n": t["n"]})
     out.sort(key=lambda x: (-x["n"], x["label"].lower()))

@@ -26,7 +26,16 @@ updates itself every day.
    the date a daily refresh first found the member; people found in the last 30 days get a "New this month"
    badge. People already listed when dates began to be kept have no date, so no one is wrongly marked new. A
    card without interests shows "Is this you? Add your interests", linking to **Edit profile**.
-4. **What people offer and need.** Members can add academic interests that start with `Offer:` or `Need:`
+   Religious studies, biblical studies, theology and similar interests go to the very end (`LAST_FIELDS` in
+   `stemed_collaborators/directory.py`).
+4. **Browse rows.** Above the cards: the four STEMEd+ topics (`config/stemedplus_topics.json`, copied from
+   stemedplus/stemed-atlas) as large buttons, then the shared disciplines (`config/stemedplus_disciplines.json`,
+   from stemedplus/stemedplus-theme) with how many cards match each, then "Also popular": other common STEMEd+
+   interests that no discipline or topic counts, such as AI. Cards are matched with the same words every STEMEd+
+   board uses, so "geology", "earth science" and "geoscience" all count as Earth Science
+   (`stemed_collaborators/fields.py`). One topic and one discipline can be chosen together; links remember them
+   (`#t=formal_education&d=earth_science`). When either master list changes, copy it here.
+5. **What people offer and need.** Members can add academic interests that start with `Offer:` or `Need:`
    (for example "Offer: qualitative coding", "Need: K-12 partner schools"). The card shows them under
    "I can offer" and "I'm looking for", without the prefix, and the Offering and Looking for buttons show
    only those people. A few spellings count ("Offering:", "Can offer:", "Seeking:", "Looking for:", any
