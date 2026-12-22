@@ -142,8 +142,9 @@ LAST_FIELDS = re.compile(
     r"|septuagint|patristic\w*|christian\w*|church\w*|lutheran\w*|catholic\w*|protestant\w*|evangelical\w*"
     r"|jewish|judaism|judaic\w*|islam\w*|qur'?an\w*|koran|buddhis\w*|hindu\w*|liturg\w*|homiletic\w*"
     r"|missiolog\w*|ministry|pastoral|hagiograph\w*|sacred texts?|spirituality|mysticism|esoter\w*"
-    r"|demonolog\w*|heresiolog\w*|apocalyptic|kingdom of god|body of christ)\b"
-    r"|إسلام|الإسلامية|اللاهوت", re.I)
+    r"|demonolog\w*|heresiolog\w*|apocalyptic|kingdom of god|body of christ|hadiths?|ahadith|sunnah?|seerah|s[iī]rah?|prophet (?:muhammad|mohammed|mohammad)\w*"
+    r"|tafs[iī]r|fiqh|shar[iī]'?ah?|sunni|shi'?a|shiite|qur[ʾ’']?[aā]n\w*|sufism|sufi)\b"
+    r"|إسلام|الإسلامية|اللاهوت|الحديث|السنة النبوية|السيرة النبوية|التفسير|الفقه", re.I)
 
 
 def listed_last(c: dict) -> bool:
