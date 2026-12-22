@@ -108,7 +108,9 @@ class Order(unittest.TestCase):
         self.assertEqual([x["username"] for x in cards], ["history", "empty", "bible_new", "theology"])
         for words in ["Religious studies", "Jewish thought", "Islamic law", "Comparative Religion", "Septuagint",
                       "Transitional Ministry", "الدراسات الإسلامية", "Hadith studies", "Prophet Muhammad", "Sunnah",
-                      "Islamic Intellectual History Qurʾān", "علوم الحديث"]:
+                      "Islamic Intellectual History Qurʾān", "علوم الحديث", "Gospel of Mark", "Talmud",
+                      "Rabbinic literature", "Vedanta", "Zen Buddhism", "Sikh studies", "Daoism", "Hindu studies",
+                      "Science and faith", "Kabbalah"]:
             self.assertTrue(directory.listed_last({"interests": [words]}), words)
         for words in ["Physics education", "Data science", "Bibliometrics", "Mathematics"]:
             self.assertFalse(directory.listed_last({"interests": [words]}), words)
